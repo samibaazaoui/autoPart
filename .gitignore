@@ -1,0 +1,5 @@
+# Backend configuration and secrets
+**/src/main/resources/application.properties
+
+# Maven generated files
+**/target/
