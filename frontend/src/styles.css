@@ -1,1 +1,45 @@
-/* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap');
+
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #101c2e; font-family: 'Barlow', system-ui, sans-serif; }
+
+h1 { margin: 0 0 6px; font-size: 2rem; }
+.sub { margin: 0 0 24px; color: #5a6779; }
+
+form { display: flex; flex-direction: column; }
+label { margin: 14px 0 6px; font-weight: 600; font-size: .95rem; }
+input { width: 100%; height: 46px; padding: 0 14px; font: inherit; color: inherit;
+  background: #fff; border: 1px solid #cbd5e3; border-radius: 8px; }
+input:focus { outline: 3px solid #cfdcfb; border-color: #1652d9; }
+input.bad { border-color: #c62828; }
+small { margin-top: 5px; color: #c62828; }
+
+.password { position: relative; }
+.password input { padding-right: 90px; }
+.password button { position: absolute; right: 8px; top: 8px; height: 30px; border: 0;
+  background: none; color: #1652d9; font: inherit; font-weight: 600; cursor: pointer; }
+
+.primary { height: 48px; margin-top: 24px; padding: 0 20px; border: 0; border-radius: 8px;
+  background: #1652d9; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.primary:hover { background: #1043b5; }
+.primary:disabled { opacity: .65; cursor: wait; }
+button:focus-visible, a:focus-visible { outline: 3px solid #8fadf5; outline-offset: 2px; }
+
+.alert { padding: 12px 14px; border-radius: 8px; background: #fdecec; color: #9b1c1c; }
+.switch { margin-top: 24px; text-align: center; color: #5a6779; }
+.switch a { color: #1652d9; font-weight: 600; }
+
+
+/* À coller à la fin de src/styles.css */
+input { transition: border-color .2s, box-shadow .2s; background: #f9fbfe; }
+input:focus { background: #fff; box-shadow: 0 6px 18px #1652d91f; }
+ 
+.primary { background: linear-gradient(135deg, #2563eb, #1540a8);
+  box-shadow: 0 8px 20px #1652d940; transition: transform .2s, box-shadow .2s, filter .2s; }
+.primary:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(1.08);
+  box-shadow: 0 12px 26px #1652d955; }
+.primary:active:not(:disabled) { transform: translateY(0); }
+ 
+.alert { border-left: 4px solid #c62828; animation: shake .35s; }
+@keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .alert { animation: none; } }

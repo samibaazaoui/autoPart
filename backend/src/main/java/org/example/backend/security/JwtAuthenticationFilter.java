@@ -3,12 +3,16 @@ package org.example.backend.security;
 
 import org.example.backend.service.CustomUserDetailsService;
 
+import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -21,10 +25,20 @@ import java.io.IOException;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
     private final CustomUserDetailsService userDetailsService;
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+
+        String path = request.getServletPath();
+
+        return path.equals("/api/users/login")
+                || path.equals("/api/users/register");
+    }
 
     @Override
     protected void doFilterInternal(
@@ -70,14 +84,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
 
-        } catch (Exception exception) {
+        } catch (ExpiredJwtException exception) {
+
             SecurityContextHolder.clearContext();
 
-            exception.printStackTrace();
+            log.debug("JWT expired for request: {}", request.getServletPath());
 
-            System.out.println(
-                    "JWT AUTHENTICATION ERROR: " + exception.getMessage()
-            );
+        } catch (JwtException | IllegalArgumentException exception) {
+
+            SecurityContextHolder.clearContext();
+
+            log.warn("Invalid JWT: {}", exception.getMessage());
+
         }
 
         filterChain.doFilter(request, response);

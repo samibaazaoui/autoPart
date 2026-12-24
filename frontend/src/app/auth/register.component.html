@@ -1,0 +1,39 @@
+<app-auth-layout>
+  <h1>Créer un compte</h1>
+  <p class="sub">Commencez à identifier vos pièces.</p>
+
+  @if (error()) { <div class="alert" role="alert">{{ error() }}</div> }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label for="name">Nom complet</label>
+    <input id="name" formControlName="name" autocomplete="name" [class.bad]="invalid('name')">
+    @if (invalid('name')) { <small>Saisissez votre nom (150 caractères maximum).</small> }
+
+    <label for="email">Adresse e-mail</label>
+    <input id="email" type="email" formControlName="email" autocomplete="email"
+           placeholder="vous&#64;exemple.com" [class.bad]="invalid('email')">
+    @if (invalid('email')) { <small>Saisissez une adresse e-mail valide.</small> }
+
+    <label for="password">Mot de passe</label>
+    <div class="password">
+      <input id="password" [type]="showPassword() ? 'text' : 'password'"
+             formControlName="password" autocomplete="new-password"
+             [class.bad]="invalid('password')">
+      <button type="button" (click)="showPassword.set(!showPassword())">
+        {{ showPassword() ? 'Masquer' : 'Afficher' }}
+      </button>
+    </div>
+    @if (invalid('password')) { <small>Entre 8 et 100 caractères.</small> }
+
+    <label for="confirm">Confirmer le mot de passe</label>
+    <input id="confirm" [type]="showPassword() ? 'text' : 'password'"
+           formControlName="confirm" autocomplete="new-password" [class.bad]="invalid('confirm')">
+    @if (invalid('confirm')) { <small>Les mots de passe ne correspondent pas.</small> }
+
+    <button class="primary" type="submit" [disabled]="loading()">
+      {{ loading() ? 'Création…' : 'Créer mon compte' }}
+    </button>
+  </form>
+
+  <p class="switch">Déjà inscrit ? <a routerLink="/login">Se connecter</a></p>
+</app-auth-layout>

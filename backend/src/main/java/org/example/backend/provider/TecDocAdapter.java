@@ -350,7 +350,7 @@ public class TecDocAdapter {
     // ------------------------------------------------------------------ relevance ranking
 
     /**
-     * Sorts parts by relevance score (best first).
+     * Sorts parts by relevance score (bestt first).
      * Ties are broken by preferred supplier, then by the original API order (stable sort).
      */
     private List<TecDocPartDTO> rank(Collection<TecDocPartDTO> parts,
@@ -773,7 +773,7 @@ public class TecDocAdapter {
         return normalize(value)
                 .replaceAll("[^a-z0-9]+", " ")
                 .trim()
-                .replaceAll("\\s+", " ");
+                .replaceAll("\\s+"," ");
     }
 
     private String removeLegalSuffixes(String value) {
@@ -1082,7 +1082,7 @@ public class TecDocAdapter {
                 MEDIA_MAX_PAGES,
                 "articleImages", "images", "media", "mediaFiles", "data");
 
-        // Per media item, the first real image field wins (fields are listed best resolution first).
+        // Per media item, the first real image field wins (fields are listed bestt resolution first).
         String[] imageFields = {
                 "imageLink800", "imageLink400", "imageLink200", "imageLink100",
                 "imageLink", "imageUrl", "imageURL", "url", "s3image"

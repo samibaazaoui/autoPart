@@ -7,12 +7,12 @@ import lombok.RequiredArgsConstructor;
 
 import lombok.extern.slf4j.Slf4j;
 import org.example.backend.dto.*;
-import org.example.backend.exception.AllApiKeysUnavailableException;
 import org.example.backend.service.ApiKeyManager;
 import org.example.backend.service.CandidateVerificationService;
 import org.example.backend.service.DecisionEngine;
 import org.example.backend.service.LensCandidateMatchingService;
 import org.example.backend.util.ApiQuotaDetector;
+import org.example.backend.util.ImageCompressor;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -20,14 +20,24 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.reactive.function.client.WebClientRequestException;
 
+import reactor.core.Exceptions;
+import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.util.retry.Retry;
 
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.TimeoutException;
+
 @Slf4j
 @Component
 @RequiredArgsConstructor
 public class VisionAAdapter implements VisionProvider {
+
+    private static final int MAX_ATTEMPTS =4;
+    private static final int MAX_IMAGE_SIZE = 500 * 1024;
+    private static final Duration GEMINI_TIMEOUT = Duration.ofSeconds(35);
+    private static final Duration THUMBNAIL_TIMEOUT = Duration.ofSeconds(3);
 
     private final WebClient webClient;
 
@@ -250,14 +260,27 @@ Return ONLY a valid JSON object, without Markdown:
                 safeLensResults.size());
         log.info("==================================================");
 
+        // Prepared ONCE, then reused by every attempt
+        long prepStart = System.currentTimeMillis();
+        List<byte[]> compressed = compressImages(images);
+        Map<Integer, byte[]> thumbs = downloadThumbnails(safeLensResults);
+        log.info("[GEMINI] Preparation took {} ms ({} thumbnails)",
+                System.currentTimeMillis() - prepStart, thumbs.size());
+
         while (true) {
 
-            String apiKey = apiKeyManager.getNextAvailableKey(
-                    "GEMINI",
-                    attemptedKeys
-            );
+            String apiKey = attempt >= MAX_ATTEMPTS
+                    ? null
+                    : apiKeyManager.getNextAvailableKey("GEMINI", attemptedKeys);
 
             if (apiKey == null) {
+
+                if (attempt >= MAX_ATTEMPTS) {
+                    log.error("[GEMINI] Failed after {} attempts.", attempt);
+                    return errorResult(
+                            "Gemini analysis failed after " + attempt + " attempts."
+                    );
+                }
 
                 log.error("[GEMINI] No more available API keys.");
                 log.error("[GEMINI] Keys attempted: {}",
@@ -281,20 +304,24 @@ Return ONLY a valid JSON object, without Markdown:
             log.info("[GEMINI] Attempt #{} using API key #{}",
                     attempt, keyNumber);
 
+            long start = System.currentTimeMillis();
+
             try {
 
                 log.info("[GEMINI] Sending request to Gemini...");
 
                 ProviderResultDTO result = executeGemini(
-                        images,
+                        compressed,
                         safeLensResults,
+                        thumbs,
                         apiKey,
                         vehicleYear
                 );
 
                 apiKeyManager.markSuccess("GEMINI", apiKey);
 
-                log.info("[GEMINI] SUCCESS with API key #{}", keyNumber);
+                log.info("[GEMINI] SUCCESS with API key #{} in {} ms",
+                        keyNumber, System.currentTimeMillis() - start);
                 log.info("[GEMINI] Analysis completed successfully.");
                 log.info("==================================================");
 
@@ -302,8 +329,8 @@ Return ONLY a valid JSON object, without Markdown:
 
             } catch (Exception e) {
 
-                log.warn("[GEMINI] Request failed with API key #{}: {}",
-                        keyNumber, e.getMessage());
+                log.warn("[GEMINI] Request failed with API key #{} after {} ms: {}",
+                        keyNumber, System.currentTimeMillis() - start, e.getMessage());
 
                 if (ApiQuotaDetector.isQuotaExceeded(e)) {
 
@@ -369,7 +396,7 @@ Return ONLY a valid JSON object, without Markdown:
                 }
 
                 // ==========================================
-                // 4. NETWORK ERRORS
+                // 4. NETWORK ERRORS AND TIMEOUTS
                 // ==========================================
 
                 if (e instanceof WebClientRequestException) {
@@ -381,6 +408,12 @@ Return ONLY a valid JSON object, without Markdown:
 
                     continue;
                 }
+
+                if (Exceptions.unwrap(e) instanceof TimeoutException) {
+                    log.warn("[GEMINI] Timeout with key #{}. Trying next key...", keyNumber);
+                    continue;
+                }
+
                 if (e instanceof com.fasterxml.jackson.core.JsonProcessingException) {
                     log.warn("[GEMINI] Malformed JSON on key #{}. Trying next key...", keyNumber);
                     continue;
@@ -402,7 +435,9 @@ Return ONLY a valid JSON object, without Markdown:
     private ProviderResultDTO executeGemini(
             List<byte[]> images,
             List<LensResultDTO> lensResults,
-            String apiKey,Integer vehicleYear
+            Map<Integer, byte[]> thumbs,
+            String apiKey,
+            Integer vehicleYear
     ) throws Exception {
 
         String lensJson = objectMapper.writeValueAsString(
@@ -434,20 +469,22 @@ Return ONLY a valid JSON object, without Markdown:
                     )
             );
         }
+
+        // Checked before adding thumbnails: at least one original image is required
+        if (parts.size() == 1) {
+            throw new IllegalArgumentException(
+                    "No valid image provided"
+            );
+        }
+
         for (int i = 0; i < lensResults.size(); i++) {
-            byte[] thumb = downloadThumbnail(lensResults.get(i).thumbnail());
+            byte[] thumb = thumbs.get(i);
             if (thumb == null || thumb.length == 0) continue;
 
             parts.add(Map.of("text", "Lens candidate image, index " + i + ":"));
             parts.add(Map.of("inline_data", Map.of(
                     "mime_type", "image/jpeg",
                     "data", Base64.getEncoder().encodeToString(thumb))));
-        }
-
-        if (parts.size() == 1) {
-            throw new IllegalArgumentException(
-                    "No valid image provided"
-            );
         }
 
         Map<String, Object> request = Map.of(
@@ -467,6 +504,7 @@ Return ONLY a valid JSON object, without Markdown:
                 .bodyValue(request)
                 .retrieve()
                 .bodyToMono(Map.class)
+                .timeout(GEMINI_TIMEOUT)
                 // Retry only transient connection errors (reset, premature close).
                 // HTTP 4xx/5xx are WebClientResponseException and are NOT retried here.
                 .retryWhen(Retry.backoff(2, Duration.ofMillis(500))
@@ -535,15 +573,13 @@ Return ONLY a valid JSON object, without Markdown:
 
         PartIdentificationDTO visualAnalysis =
                 new PartIdentificationDTO(
-                        cleanOem(getText(visual, "reference")),                        getText(visual, "name"),
+                        cleanOem(getText(visual, "reference")),
+                        getText(visual, "name"),
                         getText(visual, "brand"),
                         getText(visual, "model"),
                         getText(visual, "description"),
                         getDouble(visual, "confidence")
                 );
-
-
-
 
         List<LensCandidateDTO> candidates = verificationService.verify(
                 matchingService.rank(
@@ -666,18 +702,46 @@ Return ONLY a valid JSON object, without Markdown:
 
         return value.asDouble();
     }
-    private byte[] downloadThumbnail(String url) {
-        if (url == null || !url.startsWith("http")) return null;
-        try {
-            return webClient.get().uri(url).retrieve()
-                    .bodyToMono(byte[].class)
-                    .timeout(Duration.ofSeconds(8))
-                    .block();
-        } catch (Exception e) {
-            log.warn("[GEMINI] Thumbnail download failed: {}", e.getMessage());
-            return null;
+
+    // ==========================================
+    // IMAGE PREPARATION
+    // ==========================================
+
+    private List<byte[]> compressImages(List<byte[]> images) {
+        List<byte[]> out = new ArrayList<>();
+        for (byte[] image : images) {
+            if (image == null || image.length == 0) continue;
+            try {
+                out.add(ImageCompressor.toJpegUnder(image, MAX_IMAGE_SIZE));
+            } catch (Exception e) {
+                log.warn("[GEMINI] Image compression failed, sending original: {}", e.getMessage());
+                out.add(image);
+            }
         }
+        return out;
     }
+
+    // Downloads all thumbnails in parallel; a failed one is simply skipped
+    private Map<Integer, byte[]> downloadThumbnails(List<LensResultDTO> lens) {
+        return Flux.range(0, lens.size())
+                .flatMap(i -> {
+                    String url = lens.get(i).thumbnail();
+                    if (url == null || !url.startsWith("http")) {
+                        return Mono.<Map.Entry<Integer, byte[]>>empty();
+                    }
+                    return Mono.defer(() -> webClient.get().uri(url).retrieve()
+                                    .bodyToMono(byte[].class))
+                            .timeout(THUMBNAIL_TIMEOUT)
+                            .map(bytes -> Map.entry(i, bytes))
+                            .onErrorResume(e -> {
+                                log.warn("[GEMINI] Thumbnail download failed: {}", e.getMessage());
+                                return Mono.empty();
+                            });
+                })
+                .collectMap(Map.Entry::getKey, Map.Entry::getValue)
+                .block();
+    }
+
     private List<LensCandidateDTO> parseCandidates(
             JsonNode node, List<LensResultDTO> lensResults) {
 
@@ -709,11 +773,11 @@ Return ONLY a valid JSON object, without Markdown:
         JsonNode v = node.path(field);
         return v.isNumber() ? v.asInt() : null;
     }
+
     // Keeps only plausible OEM numbers (6+ chars with a run of 4+ digits); drops "A247", "LZ7G", "206 AMG", "1170"
     private static String cleanOem(String ref) {
         if (ref == null) return null;
         String r = ref.replaceAll("[\\s\\-.]", "");
         return r.length() >= 6 && r.matches(".*\\d{4,}.*") ? ref : null;
     }
-
 }

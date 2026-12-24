@@ -1,0 +1,30 @@
+<app-auth-layout>
+  <h1>Connexion</h1>
+  <p class="sub">Accédez à votre catalogue de pièces.</p>
+
+  @if (error()) { <div class="alert" role="alert">{{ error() }}</div> }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <label for="email">Adresse e-mail</label>
+    <input id="email" type="email" formControlName="email" autocomplete="email"
+           placeholder="vous&#64;exemple.com" [class.bad]="invalid('email')">
+    @if (invalid('email')) { <small>Saisissez une adresse e-mail valide.</small> }
+
+    <label for="password">Mot de passe</label>
+    <div class="password">
+      <input id="password" [type]="showPassword() ? 'text' : 'password'"
+             formControlName="password" autocomplete="current-password"
+             [class.bad]="invalid('password')">
+      <button type="button" (click)="showPassword.set(!showPassword())">
+        {{ showPassword() ? 'Masquer' : 'Afficher' }}
+      </button>
+    </div>
+    @if (invalid('password')) { <small>Saisissez votre mot de passe.</small> }
+
+    <button class="primary" type="submit" [disabled]="loading()">
+      {{ loading() ? 'Connexion…' : 'Se connecter' }}
+    </button>
+  </form>
+
+  <p class="switch">Pas encore de compte ? <a routerLink="/register">Créer un compte</a></p>
+</app-auth-layout>
