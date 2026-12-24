@@ -5,7 +5,7 @@ import { AuthService } from '../auth/auth.service';
 import { AnalysisService } from './analysis.service';
 import { ProgressPanelComponent } from './progress-panel.component';
 import { TopbarComponent } from './topbar.component';
-
+import { loadImages, saveImages } from './image-store';
 @Component({
   selector: 'app-upload',
   standalone: true,
@@ -158,6 +158,8 @@ export class UploadComponent implements OnDestroy {
   stopped = signal(false);
   error = signal('');
   progress = signal(0);
+  private ready = signal(false);
+  private destroyed = false;
   private jobId = '';
   private uploadSub?: Subscription;
   private poll?: ReturnType<typeof setInterval>;
@@ -166,12 +168,29 @@ export class UploadComponent implements OnDestroy {
   private panel = viewChild<ElementRef<HTMLElement>>('panel');
 
   constructor() {
-  // S'exécute quand le panneau apparaît à l'écran
-  effect(() => this.panel()?.nativeElement.scrollIntoView({
-    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-    block: 'center'
-  }));
-}
+    // S'exécute quand le panneau apparaît à l'écran
+    effect(() => this.panel()?.nativeElement.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+      block: 'center'
+    }));
+    // Sauvegarde les images à chaque changement
+    effect(() => {
+      const files = this.items().map(i => i.file);
+      if (this.ready()) saveImages(files).catch(() => {});
+    });
+    this.restore();
+  }
+
+  // Au retour sur la page : images, puis suivi de l'analyse
+  private async restore(): Promise<void> {
+    const files = await loadImages().catch(() => undefined);
+    if (this.destroyed) return;
+    if (files?.length) this.add(files);
+    this.ready.set(true);
+
+    const oldJob = sessionStorage.getItem('jobId');
+    if (oldJob) this.analyze(oldJob);
+  }
 
   pick(event: Event): void {
     const input = event.target as HTMLInputElement;
@@ -198,11 +217,23 @@ export class UploadComponent implements OnDestroy {
     if (!this.items().length) this.stopped.set(false);
   }
 
-  analyze(): void {
+  clearAll(): void {
+    this.items().forEach(i => URL.revokeObjectURL(i.url));
+    this.items.set([]);
+    this.stopped.set(false);
+    this.error.set('');
+  }
+
+  analyze(resumeId?: string): void {
     this.loading.set(true);
     this.stopped.set(false);
     this.error.set('');
-    this.progress.set(0);
+    if (!resumeId) {
+  sessionStorage.setItem('progress', '0');
+  sessionStorage.setItem('startedAt', String(Date.now()));
+}
+// reprend à la dernière valeur affichée
+this.progress.set(Math.min(99, Number(sessionStorage.getItem('progress') ?? 0)));
 
     let target = 0;                  // avancement réel envoyé par le backend
     let analysisId: string | null = null;
@@ -212,6 +243,14 @@ export class UploadComponent implements OnDestroy {
       const p = this.progress();
 
       if (p === 100) {
+        sessionStorage.removeItem('jobId');
+        saveImages([]).catch(() => {});
+        this.api.previewsId = analysisId;
+        if (resumeId) {
+          // recrée les aperçus pour la page des résultats
+          this.api.last = null;
+          this.api.previews = this.items().map(i => URL.createObjectURL(i.file));
+        }
         this.redirect = setTimeout(
           () => this.router.navigate(['/results', analysisId]), 1200);
         return;
@@ -220,8 +259,9 @@ export class UploadComponent implements OnDestroy {
       if (analysisId || p < (target >= 90 ? 99 : 89)) this.progress.set(p + 1);
 
       const next = this.progress();
-      const delay = analysisId ? 20      // terminé : on file vers 100
-        : next < target ? 60             // on rattrape le backend
+      sessionStorage.setItem('progress', String(next));
+      const delay = analysisId ? 20
+        : next < target ? 60
         : next < 50 ? 200
         : next < 80 ? 400
         : next < 95 ? 800
@@ -230,11 +270,29 @@ export class UploadComponent implements OnDestroy {
     };
     count();
 
-    const jobId = this.jobId = crypto.randomUUID();
+    const jobId = this.jobId = resumeId ?? crypto.randomUUID();
+    sessionStorage.setItem('jobId', jobId);
+
+    let misses = 0;
     this.poll = setInterval(() => this.api.progress(jobId).subscribe({
-      next: r => target = r.percent,
+      next: r => {
+        if (jobId !== this.jobId || this.destroyed) return;
+        target = r.percent;
+        if (r.status === 'DONE') {
+          analysisId = r.analysisId;
+          clearInterval(this.poll);
+        } else if (r.status === 'CANCELLED') {
+          this.showStopped();
+        } else if (r.status === 'FAILED') {
+          this.showFailed();
+        } else if (r.status === 'UNKNOWN' && resumeId && ++misses >= 15) {
+          this.showFailed(); // le backend n'a jamais reçu les images
+        }
+      },
       error: () => {}
     }), 2000);
+
+    if (resumeId) return; // reprise : ne pas renvoyer les images
 
     // null remplace l'année tant que AnalysisService attend ce paramètre
     this.uploadSub = this.api.upload(this.items().map(i => i.file), null, jobId).subscribe({
@@ -243,18 +301,20 @@ export class UploadComponent implements OnDestroy {
         analysisId = res.analysisId;
       },
       error: (e: HttpErrorResponse) => {
+        // page quittée ou rechargée : le suivi reprendra au retour
+        if (this.destroyed || e.status === 0) return;
         if (e.status === 409) {
           this.showStopped();
           return;
         }
-        this.stopTimers();
-        this.loading.set(false);
         if (e.status === 401 || e.status === 403) {
+          this.stopTimers();
+          sessionStorage.removeItem('jobId');
           this.auth.logout();
           this.router.navigate(['/login']);
           return;
         }
-        this.error.set('L’analyse a échoué. Vérifiez le backend et réessayez.');
+        this.showFailed();
       }
     });
   }
@@ -263,7 +323,6 @@ export class UploadComponent implements OnDestroy {
     const jobId = this.jobId;
     this.api.cancel(jobId).subscribe({
       next: () => {
-        // ignore une réponse qui concerne une analyse précédente
         if (jobId === this.jobId) this.showStopped();
       },
       error: (e: HttpErrorResponse) => {
@@ -276,8 +335,16 @@ export class UploadComponent implements OnDestroy {
   private showStopped(): void {
     this.uploadSub?.unsubscribe();
     this.stopTimers();
+    sessionStorage.removeItem('jobId');
     this.loading.set(false);
     this.stopped.set(true);
+  }
+
+  private showFailed(): void {
+    this.stopTimers();
+    sessionStorage.removeItem('jobId');
+    this.loading.set(false);
+    this.error.set('L’analyse a échoué. Vérifiez le backend et réessayez.');
   }
 
   private stopTimers(): void {
@@ -286,14 +353,9 @@ export class UploadComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.stopTimers();
     clearTimeout(this.redirect);
     this.items().forEach(i => URL.revokeObjectURL(i.url));
   }
-  clearAll(): void {
-  this.items().forEach(i => URL.revokeObjectURL(i.url)); // libère la mémoire
-  this.items.set([]);
-  this.stopped.set(false);
-  this.error.set('');
-}
 }

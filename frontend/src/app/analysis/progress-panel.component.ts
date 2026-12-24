@@ -111,8 +111,8 @@ export class ProgressPanelComponent {
   ];
 
   confirming = signal(false);
-  private elapsed = signal(0);
-  private keepButton = viewChild<ElementRef<HTMLButtonElement>>('keep');
+  private elapsed = signal(Math.floor(
+   (Date.now() - Number(sessionStorage.getItem('startedAt') ?? Date.now())) / 1000));  private keepButton = viewChild<ElementRef<HTMLButtonElement>>('keep');
 
   value = computed(() => Math.round(Math.min(100, Math.max(0, this.percent()))));
   state = computed(() =>

@@ -37,6 +37,9 @@ public class AnalysisController {
 
     private final AnalysisCancellationService cancellation;
 
+
+    private final JobStatusService jobStatus;
+
     // ==========================================
     // UPLOAD AND ANALYZE
     // ==========================================
@@ -74,6 +77,8 @@ public class AnalysisController {
 
         String key = jobKey(authentication, jobId);
 
+        jobStatus.running(key);
+
         try {
 
             // STEP 1: Convert images to byte arrays
@@ -96,6 +101,8 @@ public class AnalysisController {
             cancellation.startSaving(key);
             progressService.saving(key);
             PieceAnalysis analysis = storageService.save(result, authentication.getName());
+
+            jobStatus.done(key, analysis.getId());
 
             return new AnalysisResponse(
                     analysis.getId(),
@@ -130,6 +137,7 @@ public class AnalysisController {
 
         } finally {
             progressService.remove(key);
+            jobStatus.failIfRunning(key);
         }
     }
 
@@ -138,10 +146,16 @@ public class AnalysisController {
     // ==========================================
 
     @GetMapping("/progress/{jobId}")
-    public java.util.Map<String, Integer> progress(
+    public java.util.Map<String, Object> progress(
             @PathVariable String jobId, Authentication authentication) {
-        return java.util.Map.of("percent",
-                progressService.percent(jobKey(authentication, jobId)));
+        String key = jobKey(authentication, jobId);
+        var job = jobStatus.get(key);
+
+        var response = new java.util.HashMap<String, Object>();
+        response.put("status", cancellation.isCancelled(key) ? "CANCELLED" : job.status());
+        response.put("percent", "DONE".equals(job.status()) ? 100 : progressService.percent(key));
+        response.put("analysisId", job.analysisId());
+        return response;
     }
 
     @PostMapping("/cancel/{jobId}")

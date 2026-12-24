@@ -12,6 +12,7 @@ export interface PartResult {
   candidates: Candidate[] | null;
   warnings: string[] | null;
   fallbackUsed: boolean;
+  decision: string | null;
 }
 export interface Analysis {
   analysisId: string;
@@ -26,6 +27,7 @@ export class AnalysisService {
   // Dernière analyse et ses images (gardées tant que la page n'est pas rechargée)
   last: Analysis | null = null;
   previews: string[] = [];
+  previewsId: string | null = null;
 
   upload(files: File[], vehicleYear: number | null, jobId: string): Observable<Analysis> {
     const data = new FormData();
@@ -43,9 +45,10 @@ export class AnalysisService {
     );
   }
 
-  progress(jobId: string): Observable<{ percent: number }> {
-    return this.http.get<{ percent: number }>(`${API_URL}/analyses/progress/${jobId}`);
-  }
+ progress(jobId: string): Observable<{ percent: number; status: string; analysisId: string | null }> {
+  return this.http.get<{ percent: number; status: string; analysisId: string | null }>(
+    `${API_URL}/analyses/progress/${jobId}`);
+}
 
   get(id: string): Observable<Analysis> {
     return this.http.get<Analysis>(`${API_URL}/analyses/${id}`);
