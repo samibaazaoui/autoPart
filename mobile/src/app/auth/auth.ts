@@ -1,10 +1,11 @@
 import { HttpClient, type HttpInterceptorFn } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { Injectable, inject,isDevMode } from '@angular/core';
 import { Router, type CanActivateFn } from '@angular/router';
 import { tap, type Observable } from 'rxjs';
 
-export const API_URL = `http://${location.hostname}:8081/api`;
-const TOKEN_KEY = 'autopart_token';
+export const API_URL = isDevMode()
+  ? `http://${location.hostname}:8081/api`
+  : 'https://autopart-83s2.onrender.com/api';const TOKEN_KEY = 'autopart_token';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
