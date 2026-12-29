@@ -103,7 +103,7 @@ public class SecurityConfig {
                                 "/api/users/login"
                         ).permitAll()
                         .requestMatchers("/actuator/health").permitAll()
-
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         // Routes protégées
                         .requestMatchers("/api/pieces/**").authenticated()
                         .requestMatchers("/error").permitAll()

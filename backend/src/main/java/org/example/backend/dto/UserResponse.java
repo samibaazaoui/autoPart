@@ -1,4 +1,3 @@
-
 package org.example.backend.dto;
 
 import java.util.UUID;
@@ -6,5 +5,8 @@ import java.util.UUID;
 public record UserResponse(
         UUID id,
         String email,
-        String name
-) {}
+        String name,
+        String role,
+        boolean verified
+) {
+}

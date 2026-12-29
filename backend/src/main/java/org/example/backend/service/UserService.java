@@ -107,7 +107,9 @@ public class UserService {
         return new UserResponse(
                 user.getId(),
                 user.getEmail(),
-                user.getName()
+                user.getName(),
+                user.getRole(),
+                user.isVerified()
         );
     }
 }
