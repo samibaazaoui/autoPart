@@ -1,5 +1,5 @@
 import { HttpClient, type HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import {
   AlertController, IonButton, IonContent, IonHeader, IonIcon, IonRefresher, IonRefresherContent,
   IonSkeletonText, IonToolbar, NavController, ToastController
@@ -7,12 +7,21 @@ import {
 import { addIcons } from 'ionicons';
 import { copyOutline, logOutOutline, mailOutline } from 'ionicons/icons';
 
+import { AdminUsersComponent } from '../auth/admin-users.component';
 import { API_URL, AuthService } from '../auth/auth';
+import { VerifiedBadgeComponent } from '../auth/verification';
+
+interface Me {
+  name: string;
+  email: string;
+  verified: boolean;
+  role: string;
+}
 
 @Component({
   selector: 'app-tab3',
   imports: [IonButton, IonContent, IonHeader, IonIcon, IonRefresher, IonRefresherContent,
-    IonSkeletonText, IonToolbar],
+    IonSkeletonText, IonToolbar, VerifiedBadgeComponent, AdminUsersComponent],
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar>
@@ -38,6 +47,8 @@ import { API_URL, AuthService } from '../auth/auth';
             <ion-icon name="copy-outline"></ion-icon>
           </button>
         </section>
+        <app-verified-badge [verified]="u.verified" />
+        @if (u.role === 'ADMIN') { <app-admin-users /> }
       } @else if (!error()) {
         <div class="skeleton"><ion-skeleton-text [animated]="true"></ion-skeleton-text></div>
       }
@@ -121,8 +132,9 @@ export class Tab3Page {
   private nav = inject(NavController);
   private alerts = inject(AlertController);
   private toasts = inject(ToastController);
+  private adminUsers = viewChild(AdminUsersComponent);
 
-  user = signal<{ name: string; email: string } | null>(null);
+  user = signal<Me | null>(null);
   pieces = signal<{ status: string }[] | null>(null);
   error = signal('');
 
@@ -148,8 +160,9 @@ export class Tab3Page {
   load(event?: CustomEvent): void {
     const complete = () => (event?.target as HTMLIonRefresherElement | undefined)?.complete();
     this.error.set('');
+    this.adminUsers()?.load();
 
-    this.http.get<{ name: string; email: string }>(`${API_URL}/users/me`).subscribe({
+    this.http.get<Me>(`${API_URL}/users/me`).subscribe({
       next: user => this.user.set(user),
       error: (e: HttpErrorResponse) => {
         complete();

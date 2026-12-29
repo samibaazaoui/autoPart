@@ -12,6 +12,7 @@ import {
 import type { Subscription } from 'rxjs';
 
 import { API_URL, AuthService } from '../auth/auth';
+import { VerificationService } from '../auth/verification';
 
 const MAX_PHOTOS = 1000;
 const MAX_SIZE = 5 * 1024 * 1024;
@@ -32,6 +33,8 @@ export class Tab1Page implements OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly auth = inject(AuthService);
   private readonly nav = inject(NavController);
+  private readonly verification = inject(VerificationService);
+  private checking = false;
 
   readonly steps = [
     { name: 'Envoi', end: 5 },
@@ -119,6 +122,14 @@ export class Tab1Page implements OnDestroy {
       this.message.set('Pas de connexion Internet.');
       return;
     }
+
+    // compte non vérifié : un message s'affiche et les photos restent
+    if (this.checking) return;
+    this.checking = true;
+    const allowed = await this.verification.canAnalyze();
+    this.checking = false;
+    if (!allowed) return;
+
     this.loading.set(true);
     this.percent.set(0);
     this.message.set('');
@@ -259,6 +270,11 @@ export class Tab1Page implements OnDestroy {
   }
 
   private fail(e: HttpErrorResponse): void {
+    if (e.status === 423) {
+      this.finish();
+      void this.verification.warn();
+      return;
+    }
     if (e.status === 401 || e.status === 403) {
       this.finish();
       this.auth.logout();
