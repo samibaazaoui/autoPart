@@ -102,6 +102,7 @@ public class SecurityConfig {
                                 "/api/users/register",
                                 "/api/users/login"
                         ).permitAll()
+                        .requestMatchers("/actuator/health").permitAll()
 
                         // Routes protégées
                         .requestMatchers("/api/pieces/**").authenticated()
