@@ -41,8 +41,15 @@ public class SecurityConfig {
 
         CorsConfiguration config = new CorsConfiguration();
 
-        config.setAllowedOrigins(
-                List.of("http://localhost:4200")
+        config.setAllowedOriginPatterns(
+                List.of(
+                        "http://localhost:*",
+                        "http://10.169.216.*:*",
+                        "http://192.168.1.*:*",
+                        "https://localhost",
+                        "app://autopart",
+                        System.getenv().getOrDefault("APP_ORIGIN", "https://autopart.pages.dev")
+                )
         );
 
         config.setAllowedMethods(List.of(

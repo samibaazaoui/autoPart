@@ -1,5 +1,34 @@
+```gitignore
 # Backend configuration and secrets
 **/src/main/resources/application.properties
+.env
+.env.*
+!.env.example
 
 # Maven generated files
 **/target/
+
+# Frontend dependencies
+**/node_modules/
+
+# Angular build
+**/dist/
+
+# Electron generated files
+frontend/release/
+
+# User uploaded images and files
+backend/uploads/
+
+# Python
+**/__pycache__/
+**/.venv/
+**/venv/
+
+# Logs
+*.log
+
+# IDE
+.idea/
+.vscode/
+```

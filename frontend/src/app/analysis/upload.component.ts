@@ -1,17 +1,23 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, ElementRef, OnDestroy, effect, inject, signal, viewChild } from '@angular/core';import { Router } from '@angular/router';
+import { Component, ElementRef, OnDestroy, effect, inject, signal, viewChild } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { PageNavComponent } from './.page-nav.component';
 import { AuthService } from '../auth/auth.service';
 import { AnalysisService } from './analysis.service';
 import { ProgressPanelComponent } from './progress-panel.component';
 import { TopbarComponent } from './topbar.component';
 import { loadImages, saveImages } from './image-store';
+import { OfflineSnackComponent } from './offline-snack.component';
+
 @Component({
   selector: 'app-upload',
   standalone: true,
-  imports: [TopbarComponent, ProgressPanelComponent],
+  imports: [TopbarComponent, PageNavComponent, ProgressPanelComponent],
   template: `
     <app-topbar />
+    <app-page-nav />
     <main>
       <h1>Analysez vos pièces</h1>
       <p class="sub">Une image par pièce. JPG, JPEG, PNG ou WebP, 5 Mo maximum.</p>
@@ -30,17 +36,17 @@ import { loadImages, saveImages } from './image-store';
 
       @if (error()) { <div class="alert" role="alert">{{ error() }}</div> }
       @if (items().length) {
-      <div class="toolbar">
-      <span>{{ items().length }} image{{ items().length > 1 ? 's' : '' }} ajoutée{{ items().length > 1 ? 's' : '' }}</span>
-      <button type="button" class="clear" (click)="clearAll()" [disabled]="loading()">
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path class="lid" d="M4 7h16M9 7V4h6v3"/>
-        <path d="M6 7l1 13h10l1-13M10 11v5m4-5v5"/>
-      </svg>
-      Tout effacer
-       </button>
-       </div>
-       }
+        <div class="toolbar">
+          <span>{{ items().length }} image{{ items().length > 1 ? 's' : '' }} ajoutée{{ items().length > 1 ? 's' : '' }}</span>
+          <button type="button" class="clear" (click)="clearAll()" [disabled]="loading()">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path class="lid" d="M4 7h16M9 7V4h6v3"/>
+              <path d="M6 7l1 13h10l1-13M10 11v5m4-5v5"/>
+            </svg>
+            Tout effacer
+          </button>
+        </div>
+      }
       <div class="grid">
         @for (item of items(); track item.url) {
           <figure [class.scan]="loading()">
@@ -63,21 +69,20 @@ import { loadImages, saveImages } from './image-store';
           }
         </button>
       }
-       @if (loading() || stopped()) {
-       <div #panel>
-         <app-progress-panel [percent]="progress()" [stopped]="stopped()"
-                        (cancel)="stopAnalysis()" (restart)="analyze()" />
+      @if (loading() || stopped()) {
+        <div #panel>
+          <app-progress-panel [percent]="progress()" [stopped]="stopped()"
+                              (cancel)="stopAnalysis()" (restart)="analyze()" />
         </div>
-}
+      }
     </main>
   `,
   styles: [`
     :host { --blue: #1652d9; --ink: #101c2e; --muted: #5a6779; --line: #dfe6f2;
-    display: block; min-height: 100vh; background: #fff; color: var(--ink); }
+      display: block; min-height: 100vh; background: #fff; color: var(--ink); }
     main { max-width: 820px; margin: 0 auto; padding: 48px 20px; }
     h1 { margin: 0 0 8px; font-size: clamp(1.7rem, 4vw, 2.3rem); letter-spacing: -.02em; }
     .sub { margin: 0 0 28px; color: var(--muted); line-height: 1.5; }
-
     .drop { position: relative; display: grid; justify-items: center; gap: 8px; margin: 0;
       padding: 48px 20px; border: 2px dashed #b9c8e4; border-radius: 20px; background: #fff;
       cursor: pointer; transition: border-color .2s, background .2s, transform .2s, box-shadow .2s; }
@@ -91,10 +96,8 @@ import { loadImages, saveImages } from './image-store';
     .drop:hover svg, .drop.over svg { transform: translateY(-4px); background: var(--blue); stroke: #fff; }
     .drop strong { font-size: 1.1rem; }
     .drop span { color: var(--muted); font-weight: 400; }
-
     .alert { margin-top: 16px; padding: 12px 16px; border: 1px solid #f5c2c0; border-radius: 12px;
       background: #fff1f0; color: #a61b14; }
-
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; margin: 24px 0; }
     figure { position: relative; margin: 0; border: 1px solid var(--line); border-radius: 14px;
       overflow: hidden; background: #fff; animation: appear .25s ease-out;
@@ -112,7 +115,6 @@ import { loadImages, saveImages } from './image-store';
     figure button:focus-visible, .go:focus-visible { outline: 3px solid #7ea6ff; outline-offset: 2px; }
     figure.scan::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px;
       background: var(--blue); box-shadow: 0 0 14px 4px #1652d980; animation: scan 1.6s ease-in-out infinite alternate; }
-
     .go { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%;
       min-height: 52px; border: 0; border-radius: 14px; background: var(--blue); color: #fff;
       font-size: 1.05rem; font-weight: 600; cursor: pointer; box-shadow: 0 8px 20px #1652d940;
@@ -123,22 +125,21 @@ import { loadImages, saveImages } from './image-store';
     .spinner { width: 18px; height: 18px; border: 2px solid #ffffff66; border-top-color: #fff;
       border-radius: 50%; animation: spin .8s linear infinite; }
     .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px;
-  margin-top: 24px; color: var(--muted); font-size: .9rem; animation: appear .25s ease-out; }
-.toolbar + .grid { margin-top: 12px; }
-.clear { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px;
-  border: 1px solid #f5c2c0; border-radius: 999px; background: #fff; color: #d92d20;
-  font-weight: 600; cursor: pointer;
-  transition: background .2s, color .2s, border-color .2s, transform .15s, box-shadow .2s; }
-.clear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2;
-  stroke-linecap: round; stroke-linejoin: round; }
-.clear .lid { transform-box: fill-box; transform-origin: right bottom; transition: transform .2s; }
-.clear:hover:not(:disabled) { background: #d92d20; border-color: #d92d20; color: #fff;
-  transform: translateY(-2px); box-shadow: 0 8px 18px #d92d2040; }
-.clear:hover:not(:disabled) .lid { transform: translateY(-2px) rotate(12deg); }
-.clear:active:not(:disabled) { transform: scale(.96); }
-.clear:focus-visible { outline: 3px solid #7ea6ff; outline-offset: 2px; }
-.clear:disabled { opacity: .45; cursor: not-allowed; }
-
+      margin-top: 24px; color: var(--muted); font-size: .9rem; animation: appear .25s ease-out; }
+    .toolbar + .grid { margin-top: 12px; }
+    .clear { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px;
+      border: 1px solid #f5c2c0; border-radius: 999px; background: #fff; color: #d92d20;
+      font-weight: 600; cursor: pointer;
+      transition: background .2s, color .2s, border-color .2s, transform .15s, box-shadow .2s; }
+    .clear svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2;
+      stroke-linecap: round; stroke-linejoin: round; }
+    .clear .lid { transform-box: fill-box; transform-origin: right bottom; transition: transform .2s; }
+    .clear:hover:not(:disabled) { background: #d92d20; border-color: #d92d20; color: #fff;
+      transform: translateY(-2px); box-shadow: 0 8px 18px #d92d2040; }
+    .clear:hover:not(:disabled) .lid { transform: translateY(-2px) rotate(12deg); }
+    .clear:active:not(:disabled) { transform: scale(.96); }
+    .clear:focus-visible { outline: 3px solid #7ea6ff; outline-offset: 2px; }
+    .clear:disabled { opacity: .45; cursor: not-allowed; }
     @keyframes appear { from { opacity: 0; transform: scale(.94); } }
     @keyframes scan { to { top: 127px; } }
     @keyframes spin { to { transform: rotate(360deg); } }
@@ -151,12 +152,14 @@ export class UploadComponent implements OnDestroy {
   private api = inject(AnalysisService);
   private auth = inject(AuthService);
   private router = inject(Router);
+  private snackBar = inject(MatSnackBar);
 
   items = signal<{ file: File; url: string }[]>([]);
   over = signal(false);
   loading = signal(false);
   stopped = signal(false);
   error = signal('');
+  success = signal('');
   progress = signal(0);
   private ready = signal(false);
   private destroyed = false;
@@ -225,15 +228,21 @@ export class UploadComponent implements OnDestroy {
   }
 
   analyze(resumeId?: string): void {
+    // hors ligne : on n'envoie rien, les images restent en place
+    if (!resumeId && !navigator.onLine) {
+      this.showOffline();
+      return;
+    }
+
     this.loading.set(true);
     this.stopped.set(false);
     this.error.set('');
     if (!resumeId) {
-  sessionStorage.setItem('progress', '0');
-  sessionStorage.setItem('startedAt', String(Date.now()));
-}
-// reprend à la dernière valeur affichée
-this.progress.set(Math.min(99, Number(sessionStorage.getItem('progress') ?? 0)));
+      sessionStorage.setItem('progress', '0');
+      sessionStorage.setItem('startedAt', String(Date.now()));
+    }
+    // reprend à la dernière valeur affichée
+    this.progress.set(Math.min(99, Number(sessionStorage.getItem('progress') ?? 0)));
 
     let target = 0;                  // avancement réel envoyé par le backend
     let analysisId: string | null = null;
@@ -244,15 +253,11 @@ this.progress.set(Math.min(99, Number(sessionStorage.getItem('progress') ?? 0)))
 
       if (p === 100) {
         sessionStorage.removeItem('jobId');
-        saveImages([]).catch(() => {});
-        this.api.previewsId = analysisId;
-        if (resumeId) {
-          // recrée les aperçus pour la page des résultats
-          this.api.last = null;
-          this.api.previews = this.items().map(i => URL.createObjectURL(i.file));
-        }
-        this.redirect = setTimeout(
-          () => this.router.navigate(['/results', analysisId]), 1200);
+        this.redirect = setTimeout(() => {
+          this.clearAll();            // retire les images
+          this.loading.set(false);    // masque la progression et réactive la page
+          this.success.set('Analyse terminée. Les pièces sont dans « Mes pièces ».');
+        }, 1200);
         return;
       }
       // Reste sous 90 % (arrêt possible) tant que le backend n'enregistre pas
@@ -301,8 +306,19 @@ this.progress.set(Math.min(99, Number(sessionStorage.getItem('progress') ?? 0)))
         analysisId = res.analysisId;
       },
       error: (e: HttpErrorResponse) => {
-        // page quittée ou rechargée : le suivi reprendra au retour
-        if (this.destroyed || e.status === 0) return;
+        if (this.destroyed) return;
+        if (e.status === 0) {
+          // coupure pendant l'envoi ; sinon page rechargée : le suivi reprendra
+          if (!navigator.onLine) this.showFailed();
+          return;
+        }
+        if (e.status === 503) { // le serveur n'a pas accès à Internet
+          this.stopTimers();
+          sessionStorage.removeItem('jobId');
+          this.loading.set(false);
+          this.showOffline();
+          return;
+        }
         if (e.status === 409) {
           this.showStopped();
           return;
@@ -332,6 +348,16 @@ this.progress.set(Math.min(99, Number(sessionStorage.getItem('progress') ?? 0)))
     });
   }
 
+  private showOffline(): void {
+    this.snackBar.openFromComponent(OfflineSnackComponent, {
+      duration: 4000,
+      verticalPosition: 'top',
+      horizontalPosition: 'center',
+      politeness: 'assertive',
+      panelClass: 'snack-offline'
+    }).onAction().subscribe(() => this.analyze());
+  }
+
   private showStopped(): void {
     this.uploadSub?.unsubscribe();
     this.stopTimers();
@@ -344,7 +370,8 @@ this.progress.set(Math.min(99, Number(sessionStorage.getItem('progress') ?? 0)))
     this.stopTimers();
     sessionStorage.removeItem('jobId');
     this.loading.set(false);
-    this.error.set('L’analyse a échoué. Vérifiez le backend et réessayez.');
+    if (!navigator.onLine) this.showOffline();
+    else this.error.set('L’analyse a échoué. Vérifiez le backend et réessayez.');
   }
 
   private stopTimers(): void {

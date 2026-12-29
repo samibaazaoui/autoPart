@@ -1,5 +1,5 @@
 @import url('https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&display=swap');
-
+@import '@angular/cdk/overlay-prebuilt.css';
 * { box-sizing: border-box; }
 body { margin: 0; background: #fff; color: #101c2e; font-family: 'Barlow', system-ui, sans-serif; }
 
@@ -43,3 +43,5 @@ input:focus { background: #fff; box-shadow: 0 6px 18px #1652d91f; }
 .alert { border-left: 4px solid #c62828; animation: shake .35s; }
 @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
 @media (prefers-reduced-motion: reduce) { .alert { animation: none; } }
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }

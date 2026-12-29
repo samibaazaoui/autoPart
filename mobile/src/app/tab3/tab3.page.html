@@ -1,0 +1,12 @@
+<ion-tabs (ionTabsDidChange)="active.set($event.tab)">
+  <ion-tab-bar slot="bottom">
+    <span class="indicator" aria-hidden="true" [style.transform]="'translateX(' + index() * 100 + '%)'"></span>
+
+    @for (t of tabs; track t.id) {
+      <ion-tab-button [tab]="t.id" [href]="'/tabs/' + t.id">
+        <ion-icon aria-hidden="true" [name]="active() === t.id ? t.icon : t.icon + '-outline'"></ion-icon>
+        <ion-label>{{ t.label }}</ion-label>
+      </ion-tab-button>
+    }
+  </ion-tab-bar>
+</ion-tabs>

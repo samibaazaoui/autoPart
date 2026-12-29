@@ -3,6 +3,7 @@ package org.example.backend.controller;
 
 import org.example.backend.dto.PieceRequest;
 import org.example.backend.dto.PieceResponse;
+import org.example.backend.dto.PieceValidationRequest;
 import org.example.backend.service.PieceService;
 
 import jakarta.validation.Valid;
@@ -88,5 +89,17 @@ public class PieceController {
                 id,
                 authentication.getName()
         );
+    }
+    @PostMapping("/{id}/validate")
+    public PieceResponse validate(@PathVariable UUID id,
+                                  @Valid @RequestBody PieceValidationRequest request,
+                                  Authentication authentication) {
+        return pieceService.validate(id, request, authentication.getName());
+    }
+
+    @PostMapping("/{id}/reject")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void reject(@PathVariable UUID id, Authentication authentication) {
+        pieceService.reject(id, authentication.getName());
     }
 }

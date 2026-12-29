@@ -11,5 +11,12 @@ public record PieceResponse(
         String marque,
         String modele,
         String description,
-        List<PieceImageResponse> images
+        List<PieceImageResponse> images,
+        Integer anneeDebut,
+        Integer anneeFin,
+        String generation,
+        Double confiance,
+        String decision,
+        String status,
+        UUID analysisId
 ) {}

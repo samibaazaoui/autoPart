@@ -14,15 +14,28 @@ import { AuthService } from './auth.service';
 export class LoginComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
+  // existe seulement dans Electron (preload.js)
+  private creds = (window as any).creds;
 
   loading = signal(false);
   error = signal('');
   showPassword = signal(false);
+  remember = signal(false);
 
   form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required]
   });
+
+  constructor() {
+    // remplit les champs avec les identifiants enregistrés
+    this.creds?.get().then((saved: { email: string; password: string } | null) => {
+      if (saved && this.form.pristine) {
+        this.form.setValue({ email: saved.email, password: saved.password });
+        this.remember.set(true);
+      }
+    });
+  }
 
   invalid(name: 'email' | 'password'): boolean {
     const c = this.form.controls[name];
@@ -34,8 +47,12 @@ export class LoginComponent {
     this.loading.set(true);
     this.error.set('');
 
-    this.auth.login(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigate(['/home']),
+    const data = this.form.getRawValue();
+    this.auth.login(data).subscribe({
+      next: () => {
+        this.creds?.set(this.remember() ? data : null);
+        this.router.navigate(['/home']);
+      },
       error: (e: HttpErrorResponse) => {
         this.loading.set(false);
         this.error.set(

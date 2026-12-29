@@ -40,6 +40,8 @@ public class AnalysisController {
 
     private final JobStatusService jobStatus;
 
+    private final AnalysisPieceService analysisPieceService;
+
     // ==========================================
     // UPLOAD AND ANALYZE
     // ==========================================
@@ -100,8 +102,7 @@ public class AnalysisController {
             // STEP 3: Save (plus annulable à partir d'ici)
             cancellation.startSaving(key);
             progressService.saving(key);
-            PieceAnalysis analysis = storageService.save(result, authentication.getName());
-
+            PieceAnalysis analysis = analysisPieceService.save(result, files, authentication.getName());
             jobStatus.done(key, analysis.getId());
 
             return new AnalysisResponse(
@@ -185,30 +186,11 @@ public class AnalysisController {
                 result
         );
     }
-
-    // ==========================================
-    // VALIDATE OR REJECT ANALYSIS
-    // ==========================================
-
-    @PostMapping("/{id}/validate")
-    public PieceResponse validateAnalysis(
-            @PathVariable UUID id,
-            @jakarta.validation.Valid
-            @RequestBody PieceValidationRequest request,
-            Authentication authentication
-    ) {
-        return pieceService.createFromAnalysis(
-                id, request, authentication.getName());
+    @GetMapping("/{id}/pieces")
+    public List<PieceResponse> getPieces(@PathVariable UUID id, Authentication authentication) {
+        return pieceService.getByAnalysis(id, authentication.getName());
     }
 
-    @PostMapping("/{id}/reject")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void rejectAnalysis(
-            @PathVariable UUID id,
-            Authentication authentication
-    ) {
-        pieceService.rejectAnalysis(id, authentication.getName());
-    }
 
     // ==========================================
     // HELPERS
@@ -245,4 +227,5 @@ public class AnalysisController {
             throw new RuntimeException("Cannot read uploaded image", e);
         }
     }
+
 }

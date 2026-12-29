@@ -1,0 +1,123 @@
+<ion-header class="ion-no-border">
+  <ion-toolbar>
+    <div class="logo">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <rect width="64" height="64" rx="16" fill="#1652d9"/>
+        <path d="M11 21V11h10M43 11h10v10M53 43v10H43M21 53H11V43" fill="none" stroke="#fff"
+              stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M32 17l13 7.5v15L32 47l-13-7.5v-15z" fill="#fff"/>
+        <circle cx="32" cy="32" r="6.5" fill="#1652d9"/>
+        <circle class="signal" cx="49" cy="15" r="5" fill="#f97316" stroke="#fff" stroke-width="2.5"/>
+      </svg>
+      <div>
+        <strong>Auto<em>Part</em></strong>
+        <small>Intelligence</small>
+      </div>
+    </div>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="wrap">
+    @if (loading()) {
+      <section class="card center" role="status">
+        <div class="ring" [style.--v]="percent()"><span>{{ percent() }}%</span></div>
+        <h2>{{ steps[current()]?.name }}…</h2>
+        <p>Gardez l’application ouverte.</p>
+        <ol>
+          @for (s of steps; track s.name; let i = $index) {
+            <li [class.ok]="percent() >= s.end" [class.now]="i === current()">
+              <i>@if (percent() >= s.end) { <ion-icon name="checkmark"></ion-icon> } @else { {{ i + 1 }} }</i>
+              {{ s.name }}
+            </li>
+          }
+        </ol>
+        <ion-button fill="clear" color="danger" [disabled]="percent() >= 90" (click)="cancel()">
+          Arrêter l’analyse
+        </ion-button>
+      </section>
+    } @else {
+      @if (done()) {
+        <section class="card center done">
+          <i class="badge"><ion-icon name="checkmark"></ion-icon></i>
+          <h2>Analyse terminée</h2>
+          <ion-button expand="block" (click)="seeParts()">Voir mes pièces</ion-button>
+        </section>
+      }
+
+      @if (!photos().length) {
+        <header class="intro">
+          <h1>Identifiez votre pièce <em>en une photo</em></h1>
+          <p>Scannez-la ou importez une ou des images depuis votre galerie.</p>
+        </header>
+
+        <div class="choices">
+          <button type="button" class="tile primary ion-activatable" (click)="take()">
+            <span class="icon"><ion-icon name="camera"></ion-icon></span>
+            <strong>Scanner</strong>
+            <small>Prendre une photo</small>
+            <ion-ripple-effect></ion-ripple-effect>
+          </button>
+          <button type="button" class="tile ion-activatable" (click)="pick()">
+            <span class="icon"><ion-icon name="images"></ion-icon></span>
+            <strong>Galerie</strong>
+            <small>Importer des photos</small>
+            <ion-ripple-effect></ion-ripple-effect>
+          </button>
+        </div>
+
+        @for (t of [tips[tip()]]; track t.text) {
+          <div class="tip"><ion-icon [name]="t.icon"></ion-icon><p>{{ t.text }}</p></div>
+        }
+        <div class="dots" aria-hidden="true">
+          @for (t of tips; track t.text; let i = $index) {
+            <span [class.on]="i === tip()"></span>
+          }
+        </div>
+      } @else {
+        <div class="title">
+          <div>
+            <h2>Vos photos</h2>
+            <span>{{ photos().length }} image{{ photos().length > 1 ? 's' : '' }}</span>
+          </div>
+          <button type="button" class="clear" [class.confirm]="confirming()" (click)="clearAll()">
+            <ion-icon name="trash-outline"></ion-icon>
+            {{ confirming() ? 'Confirmer ?' : 'Tout effacer' }}
+          </button>
+        </div>
+
+        <div class="grid">
+          @for (p of photos(); track p; let i = $index) {
+            <figure>
+              <img [src]="p" [alt]="'Pièce ' + (i + 1)" loading="lazy">
+              <button type="button" [attr.aria-label]="'Retirer la photo ' + (i + 1)" (click)="remove(p)">
+                <ion-icon name="close"></ion-icon>
+              </button>
+            </figure>
+          }
+          @if (!full()) {
+            <button type="button" class="more" (click)="take()">
+              <ion-icon name="camera"></ion-icon>Scanner
+            </button>
+            <button type="button" class="more" (click)="pick()">
+              <ion-icon name="images"></ion-icon>Galerie
+            </button>
+          }
+        </div>
+      }
+    }
+
+    @if (message()) { <p class="alert" role="alert">{{ message() }}</p> }
+  </div>
+</ion-content>
+
+@if (photos().length && !loading()) {
+  <ion-footer class="ion-no-border">
+    <div class="footer">
+      <ion-button expand="block" size="large" (click)="analyze()">
+        <ion-icon slot="start" name="scan-outline"></ion-icon>
+        Analyser {{ photos().length }} photo{{ photos().length > 1 ? 's' : '' }}
+      </ion-button>
+    </div>
+  </ion-footer>
+}

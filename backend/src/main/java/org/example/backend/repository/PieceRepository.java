@@ -41,4 +41,7 @@ public interface PieceRepository extends JpaRepository<Piece, UUID> {
             @Param("modele") String modele,
             @Param("q") String q
     );
+    List<Piece> findByAnalysisIdAndUser_IdOrderByItemIndex(UUID analysisId, UUID userId);
+
+    boolean existsByAnalysisIdAndStatus(UUID analysisId, String status);
 }

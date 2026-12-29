@@ -37,10 +37,9 @@ public class PieceService {
 
         User user = findUser(email);
 
-        String ref = request.ref().trim();
+        String ref = blankToNull(request.ref());
 
-        if (pieceRepository.existsByUser_IdAndRef(user.getId(), ref)) {
-            throw new ResponseStatusException(
+        if (ref != null && pieceRepository.existsByUser_IdAndRef(user.getId(), ref)) {            throw new ResponseStatusException(
                     HttpStatus.CONFLICT,
                     "Reference already exists"
             );
@@ -50,8 +49,7 @@ public class PieceService {
                 .ref(ref)
                 .nom(request.nom().trim())
                 .marque(request.marque().trim())
-                .modele(request.modele().trim())
-                .description(request.description())
+                .modele(blankToNull(request.modele()))                .description(request.description())
                 .user(user)
                 .build();
 
@@ -102,9 +100,9 @@ public class PieceService {
 
         Piece piece = findOwnedPiece(id, email);
 
-        String ref = request.ref().trim();
+        String ref = blankToNull(request.ref());
 
-        if (pieceRepository.existsByUser_IdAndRefAndIdNot(
+        if (ref != null && pieceRepository.existsByUser_IdAndRefAndIdNot(
                 piece.getUser().getId(), ref, id)) {
 
             throw new ResponseStatusException(
@@ -116,8 +114,11 @@ public class PieceService {
         piece.setRef(ref);
         piece.setNom(request.nom().trim());
         piece.setMarque(request.marque().trim());
-        piece.setModele(request.modele().trim());
+        piece.setModele(blankToNull(request.modele()));
         piece.setDescription(request.description());
+        piece.setAnneeDebut(request.anneeDebut());
+        piece.setAnneeFin(request.anneeFin());
+        piece.setGeneration(request.generation());
 
         return toResponse(pieceRepository.save(piece));
     }
@@ -184,62 +185,75 @@ public class PieceService {
                 piece.getMarque(),
                 piece.getModele(),
                 piece.getDescription(),
-                images
+                images,
+                piece.getAnneeDebut(),
+                piece.getAnneeFin(),
+                piece.getGeneration(),
+                piece.getConfiance(),
+                piece.getDecision(),
+                piece.getStatus(),
+                piece.getAnalysisId()
         );
     }
-    @Transactional
-    public PieceResponse createFromAnalysis(
-            UUID analysisId,
-            PieceValidationRequest request,
-            String email
-    ) {
-
+    @Transactional(readOnly = true)
+    public List<PieceResponse> getByAnalysis(UUID analysisId, String email) {
         User user = findUser(email);
-
-        PieceAnalysis analysis = analysisRepository
-                .findByIdAndUser_Id(analysisId, user.getId())
-                .orElseThrow(() ->
-                        new ResponseStatusException(
-                                HttpStatus.NOT_FOUND,
-                                "Analysis not found"
-                        )
-                );
-
-        if (!AnalysisStatus.PENDING_VALIDATION.name().equals(analysis.getStatus())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
-                    "Analysis is not pending validation"
-            );
-        }
-
-        PieceRequest pieceRequest = new PieceRequest(
-                request.ref(),
-                request.nom(),
-                request.marque(),
-                request.modele(),
-                request.description()
-        );
-
-        PieceResponse response = create(pieceRequest, email);
-
-        analysis.setStatus(AnalysisStatus.VALIDATED.name());
-        return response;
+        return pieceRepository
+                .findByAnalysisIdAndUser_IdOrderByItemIndex(analysisId, user.getId())
+                .stream()
+                .map(this::toResponse)
+                .toList();
     }
-    public void rejectAnalysis(UUID analysisId, String email) {
 
-        User user = findUser(email);
+    public PieceResponse validate(UUID id, PieceValidationRequest request, String email) {
+        Piece piece = findPendingPiece(id, email);
 
-        PieceAnalysis analysis = analysisRepository
-                .findByIdAndUser_Id(analysisId, user.getId())
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Analysis not found"));
+        piece.setRef(blankToNull(request.ref()));
+        piece.setNom(request.nom().trim());
+        piece.setMarque(request.marque().trim());
+        piece.setModele(blankToNull(request.modele()));
+        piece.setDescription(request.description());
+        piece.setStatus(AnalysisStatus.VALIDATED.name());
+        piece.setAnneeDebut(request.anneeDebut());
+        piece.setAnneeFin(request.anneeFin());
+        piece.setGeneration(request.generation());
 
-        if (!AnalysisStatus.PENDING_VALIDATION.name().equals(analysis.getStatus())) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT, "Analysis is not pending validation");
-        }
-
-        analysis.setStatus(AnalysisStatus.REJECTED.name());
+        closeAnalysis(piece);
+        return toResponse(piece);
     }
+
+    public void reject(UUID id, String email) {
+        Piece piece = findPendingPiece(id, email);
+        piece.setStatus(AnalysisStatus.REJECTED.name());
+        closeAnalysis(piece);
+    }
+
+    private Piece findPendingPiece(UUID id, String email) {
+        Piece piece = findOwnedPiece(id, email);
+        if (!AnalysisStatus.PENDING_VALIDATION.name().equals(piece.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Piece is not pending validation");
+        }
+        return piece;
+    }
+
+    // ferme l'analyse quand plus aucune pièce n'est en attente
+    private void closeAnalysis(Piece piece) {
+        UUID analysisId = piece.getAnalysisId();
+        if (analysisId == null || pieceRepository.existsByAnalysisIdAndStatus(
+                analysisId, AnalysisStatus.PENDING_VALIDATION.name())) {
+            return;
+        }
+        boolean anyValidated = pieceRepository.existsByAnalysisIdAndStatus(
+                analysisId, AnalysisStatus.VALIDATED.name());
+
+        analysisRepository.findById(analysisId).ifPresent(a -> a.setStatus((anyValidated
+                ? AnalysisStatus.VALIDATED
+                : AnalysisStatus.REJECTED).name()));
+    }
+
+    private String blankToNull(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
 }
 

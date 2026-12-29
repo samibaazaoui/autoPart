@@ -44,7 +44,11 @@ export class RegisterComponent {
 
     const { confirm, ...data } = this.form.getRawValue();
     this.auth.register(data).subscribe({
-      next: () => this.router.navigate(['/home']),
+      next: () => {
+        // enregistre pour remplir la page de connexion plus tard
+        (window as any).creds?.set({ email: data.email, password: data.password });
+        this.router.navigate(['/home']);
+      },
       error: (e: HttpErrorResponse) => {
         this.loading.set(false);
         this.error.set(

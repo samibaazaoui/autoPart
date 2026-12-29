@@ -23,17 +23,37 @@ public class Piece {
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(nullable = false, length = 100)
-    private String ref;
 
-    @Column(nullable = false, length = 150)
+    @Column(length = 100)
     private String nom;
 
-    @Column(nullable = false, length = 100)
+    @Column(length = 100)
+    private String ref;
+
+    @Column(length = 100)
     private String marque;
 
-    @Column(nullable = false, length = 100)
+    @Column(length = 100)
     private String modele;
+
+    // nouveaux champs
+    private Integer anneeDebut;
+    private Integer anneeFin;
+
+    @Column(length = 50)
+    private String generation;
+
+    private Double confiance;          // en %
+
+    @Column(length = 40)
+    private String decision;
+
+    @Builder.Default                   // une création manuelle est validée d'office
+    @Column(length = 30)
+    private String status = "VALIDATED";
+
+    private UUID analysisId;
+    private Integer itemIndex;
 
     @Column(length = 2000)
     private String description;

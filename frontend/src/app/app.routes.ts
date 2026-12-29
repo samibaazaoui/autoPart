@@ -9,7 +9,8 @@ export const routes: Routes = [
   { path: 'login', component: LoginComponent, canActivate: [guestGuard] },
   { path: 'register', component: RegisterComponent, canActivate: [guestGuard] },
   { path: 'home', component: UploadComponent, canActivate: [authGuard] },
-  { path: 'results/:id', component: ResultsComponent, canActivate: [authGuard] },
+  { path: 'results', component: ResultsComponent, canActivate: [authGuard] },
   { path: '', pathMatch: 'full', redirectTo: 'login' },
   { path: '**', redirectTo: 'login' }
+ 
 ];
