@@ -1,7 +1,6 @@
 package org.example.backend.service;
 
 import jakarta.annotation.PreDestroy;
-import lombok.RequiredArgsConstructor;
 
 import org.example.backend.dto.AnalysisResultDTO;
 import org.example.backend.dto.BatchAnalysisResultDTO;
@@ -12,6 +11,7 @@ import org.example.backend.dto.ProviderResultDTO;
 import org.example.backend.provider.VisionAAdapter;
 import org.example.backend.provider.VisionBAdapter;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -23,18 +23,22 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 @Service
-@RequiredArgsConstructor
 public class HybridAnalysisService {
+
+    private static final int MAX_IMAGES = 1000;
 
     private final VisionAAdapter visionAAdapter;
     private final VisionBAdapter visionBAdapter;
-    private static final int MAX_IMAGES = 1000;
+    private final ExecutorService batchExecutor;
 
-    // Limits concurrent SerpApi/Gemini calls to avoid quota bursts
-    private static final int MAX_PARALLEL = 6;
-
-    private final ExecutorService batchExecutor =
-            Executors.newFixedThreadPool(MAX_PARALLEL);
+    // Nombre d'analyses en parallèle : variable ANALYSIS_THREADS (6 par défaut)
+    public HybridAnalysisService(VisionAAdapter visionAAdapter,
+                                 VisionBAdapter visionBAdapter,
+                                 @Value("${ANALYSIS_THREADS:6}") int threads) {
+        this.visionAAdapter = visionAAdapter;
+        this.visionBAdapter = visionBAdapter;
+        this.batchExecutor = Executors.newFixedThreadPool(Math.max(1, threads));
+    }
 
     public AnalysisResultDTO analyze(List<byte[]> images) {
         return analyze(images, null);

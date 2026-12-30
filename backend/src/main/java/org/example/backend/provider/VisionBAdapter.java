@@ -9,7 +9,7 @@ import org.example.backend.dto.ProviderResultDTO;
 import org.example.backend.exception.ApiQuotaExceededException;
 import org.example.backend.service.ApiKeyManager;
 import org.example.backend.util.ApiQuotaDetector;
-import org.example.backend.util.ImageCompressor;
+import org.example.backend.util.ImageGate;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.MediaType;
@@ -63,7 +63,7 @@ public class VisionBAdapter implements VisionProvider {
 
         byte[] imageBytes;
         try {
-            imageBytes = ImageCompressor.toJpegUnder(images.get(0), MAX_IMAGE_SIZE);
+            imageBytes = ImageGate.compress(images.get(0), MAX_IMAGE_SIZE);
         } catch (Exception e) {
             return errorResult("Image compression failed: " + e.getMessage());
         }

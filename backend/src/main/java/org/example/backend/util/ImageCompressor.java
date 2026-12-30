@@ -17,62 +17,58 @@ public final class ImageCompressor {
     private static final float INITIAL_QUALITY = 0.85f;
     private static final float MIN_QUALITY = 0.60f;
 
-    public static byte[] toJpegUnder(
-            byte[] src,
-            int maxBytes
-    ) throws IOException {
+    public static byte[] toJpegUnder(byte[] src, int maxBytes) throws IOException {
 
         if (src == null || src.length == 0) {
             throw new IllegalArgumentException("Image is empty");
         }
-
         if (maxBytes <= 0) {
             throw new IllegalArgumentException("Invalid maxBytes");
         }
 
-        BufferedImage img = ImageIO.read(
-                new ByteArrayInputStream(src)
-        );
+        BufferedImage img;
 
-        if (img == null) {
-            throw new IOException(
-                    "Unsupported or invalid image format"
-            );
-        }
+        try (var input = new javax.imageio.stream.MemoryCacheImageInputStream(
+                new ByteArrayInputStream(src))) {
 
-        // Keep the original if it already meets the limit.
-        if (src.length <= maxBytes) {
-            return src;
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) {
+                throw new IOException("Unsupported or invalid image format");
+            }
+
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(input);
+
+                if (src.length <= maxBytes) {
+                    return src;
+                }
+
+                int side = Math.max(reader.getWidth(0), reader.getHeight(0));
+                int step = Math.max(1, side / MAX_SIDE);
+                ImageReadParam param = reader.getDefaultReadParam();
+                param.setSourceSubsampling(step, step, 0, 0);
+                img = reader.read(0, param);
+            } finally {
+                reader.dispose();
+            }
         }
 
         int maxSide = MAX_SIDE;
         float quality = INITIAL_QUALITY;
 
         while (true) {
-
-            BufferedImage resized = scale(img, maxSide);
-
-            byte[] out = writeJpeg(resized, quality);
+            byte[] out = writeJpeg(scale(img, maxSide), quality);
 
             if (out.length <= maxBytes) {
                 return out;
             }
-
             if (quality > MIN_QUALITY) {
-                quality = Math.max(
-                        MIN_QUALITY,
-                        quality - 0.05f
-                );
+                quality = Math.max(MIN_QUALITY, quality - 0.05f);
             } else if (maxSide > MIN_SIDE) {
-                maxSide = Math.max(
-                        MIN_SIDE,
-                        (int) (maxSide * 0.85)
-                );
+                maxSide = Math.max(MIN_SIDE, (int) (maxSide * 0.85));
             } else {
-                throw new IOException(
-                        "Cannot compress image below maxBytes "
-                                + "without exceeding quality limits"
-                );
+                throw new IOException("Cannot compress image below maxBytes");
             }
         }
     }

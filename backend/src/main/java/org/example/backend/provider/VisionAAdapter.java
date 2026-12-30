@@ -12,7 +12,7 @@ import org.example.backend.service.CandidateVerificationService;
 import org.example.backend.service.DecisionEngine;
 import org.example.backend.service.LensCandidateMatchingService;
 import org.example.backend.util.ApiQuotaDetector;
-import org.example.backend.util.ImageCompressor;
+import org.example.backend.util.ImageGate;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
@@ -712,7 +712,7 @@ Return ONLY a valid JSON object, without Markdown:
         for (byte[] image : images) {
             if (image == null || image.length == 0) continue;
             try {
-                out.add(ImageCompressor.toJpegUnder(image, MAX_IMAGE_SIZE));
+                out.add(ImageGate.compress(image, MAX_IMAGE_SIZE));
             } catch (Exception e) {
                 log.warn("[GEMINI] Image compression failed, sending original: {}", e.getMessage());
                 out.add(image);
