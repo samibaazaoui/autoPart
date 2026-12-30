@@ -461,7 +461,7 @@ export class Tab2Page {
   private loadImage(pieceId: string, imageId?: string): void {
     if (!imageId || this.requested.has(imageId)) return;
     this.requested.add(imageId);
-    this.http.get(`${API_URL}/pieces/${pieceId}/images/${imageId}/file`, { responseType: 'blob' }).subscribe({
+    this.http.get(`${API_URL}/pieces/${pieceId}/images/${imageId}/thumb`, { responseType: 'blob' }).subscribe({  
       next: blob => this.images.update(m => ({ ...m, [imageId]: URL.createObjectURL(blob) })),
       error: () => this.requested.delete(imageId)
     });

@@ -17,5 +17,17 @@
         "files": ["/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"]
       }
     }
-  ]
+  ],
+  "dataGroups": [
+  {
+    "name": "vignettes",
+    "urls": ["https://autopart-83s2.onrender.com/**/thumb"],
+    "cacheConfig": {
+      "strategy": "performance",
+      "maxSize": 200,
+      "maxAge": "1h",
+      "timeout": "30s"
+    }
+  }
+]
 }
