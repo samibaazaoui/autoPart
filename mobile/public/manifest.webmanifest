@@ -1,6 +1,9 @@
 {
-  "name": "app",
-  "short_name": "app",
+
+  "name": "AutoPart",
+  "short_name": "AutoPart",
+  "theme_color": "#111c30",
+  "background_color": "#111c30",
   "display": "standalone",
   "scope": "./",
   "start_url": "./",
