@@ -2,9 +2,9 @@ import { HttpClient, type HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
-  AlertController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInfiniteScroll,
-  IonInfiniteScrollContent, IonInput, IonItem, IonItemOption, IonItemOptions, IonItemSliding, IonModal,
-  IonRefresher, IonRefresherContent, IonSearchbar, IonSkeletonText, IonTextarea, IonToolbar, ToastController
+  AlertController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput,
+  IonItem, IonItemOption, IonItemOptions, IonItemSliding, IonModal, IonRefresher,
+  IonRefresherContent, IonSearchbar, IonSkeletonText, IonTextarea, IonToolbar, ToastController
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronForward, close, imageOutline, trashOutline } from 'ionicons/icons';
@@ -21,9 +21,8 @@ interface Piece {
 @Component({
   selector: 'app-tab2',
   imports: [ReactiveFormsModule, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon,
-    IonInfiniteScroll, IonInfiniteScrollContent, IonInput, IonItem, IonItemOption, IonItemOptions,
-    IonItemSliding, IonModal, IonRefresher, IonRefresherContent, IonSearchbar, IonSkeletonText,
-    IonTextarea, IonToolbar],
+    IonInput, IonItem, IonItemOption, IonItemOptions, IonItemSliding, IonModal, IonRefresher,
+    IonRefresherContent, IonSearchbar, IonSkeletonText, IonTextarea, IonToolbar],
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar>
@@ -38,7 +37,7 @@ interface Piece {
           }
         </div>
         <ion-searchbar placeholder="Nom, marque, modèle ou réf." inputmode="search" enterkeyhint="search"
-                       [debounce]="200" (ionInput)="query.set($event.detail.value ?? ''); limit.set(10)"></ion-searchbar>
+                       [debounce]="200" (ionInput)="query.set($event.detail.value ?? ''); limit.set(50)"></ion-searchbar>
         @if (query().trim()) {
           <p class="results" role="status">{{ visible().length }} résultat{{ visible().length > 1 ? 's' : '' }}</p>
         }
@@ -46,7 +45,7 @@ interface Piece {
           <span class="thumb-pill" aria-hidden="true" [style.transform]="'translateX(' + position() * 100 + '%)'"></span>
           @for (f of filters(); track f.value) {
             <button type="button" [class.on]="filter() === f.value" [attr.aria-pressed]="filter() === f.value"
-                    (click)="filter.set(f.value); limit.set(10)">
+                    (click)="filter.set(f.value); limit.set(50)">
               <span>{{ f.label }}</span><strong>{{ f.count }}</strong>
             </button>
           }
@@ -98,9 +97,13 @@ interface Piece {
         </ion-item-sliding>
       }
 
-      <ion-infinite-scroll [disabled]="shown().length >= visible().length" (ionInfinite)="more($event)">
-        <ion-infinite-scroll-content></ion-infinite-scroll-content>
-      </ion-infinite-scroll>
+      @if (shown().length < visible().length) {
+        <div style="display: flex; justify-content: center; margin: 16px 16px 32px;">
+          <ion-button fill="outline" style="--border-radius: 14px; min-height: 48px;" (click)="more()">
+            Voir plus de pièces
+          </ion-button>
+        </div>
+      }
 
       <ion-modal [isOpen]="!!selected()" (didDismiss)="selected.set(null)">
         <ng-template>
@@ -303,7 +306,7 @@ export class Tab2Page {
   images = signal<Record<string, string>>({});   // clé : id de l'image
   query = signal('');
   filter = signal('ALL');
-  limit = signal(10);
+  limit = signal(50);
   selected = signal<Piece | null>(null);
   photo = signal('');
   loading = signal(false);
@@ -363,9 +366,8 @@ export class Tab2Page {
     });
   }
 
-  more(event: CustomEvent): void {
-    this.limit.update(n => n + 10);
-    (event.target as HTMLIonInfiniteScrollElement).complete();
+  more(): void {
+    this.limit.update(n => n + 50);
   }
 
   niveau(score: number): { code: string; label: string; conseil: string } {
