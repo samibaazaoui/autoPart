@@ -35,33 +35,33 @@ import { IonContent, IonHeader, IonToolbar, NavController } from '@ionic/angular
   `,
   styles: [`
     :host { display: flex; flex-direction: column; height: 100%; }
-    ion-toolbar { --background: #eaf1ff; }
-ion-content { --background: linear-gradient(180deg, #eaf1ff, #fff 45%); }
+    ion-toolbar { --background: var(--ap-soft); }
+ion-content { --background: linear-gradient(180deg, var(--ap-soft), var(--ap-card) 45%); }
 .wrap { max-width: 440px; margin: 0 auto;
   padding: 16px 20px calc(env(safe-area-inset-bottom) + 24px); }
 header { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 8px 16px; }
     header svg { width: 52px; height: 52px; }
-    header strong { display: block; font-size: 1.6rem; color: #101c2e; }
-    header small { letter-spacing: .3em; color: #5a6779; font-size: .65rem; }
-    em { font-style: normal; color: #1652d9; }
-    nav { display: flex; gap: 4px; padding: 4px; margin-bottom: 20px; background: #eef2f9; border-radius: 14px; }
+    header strong { display: block; font-size: 1.6rem; color: var(--ap-ink); }
+    header small { letter-spacing: .3em; color: var(--ap-muted); font-size: .65rem; }
+    em { font-style: normal; color: var(--ap-accent); }
+    nav { display: flex; gap: 4px; padding: 4px; margin-bottom: 20px; background: var(--ap-chip); border-radius: 14px; }
     nav button { flex: 1; min-height: 44px; border: 0; border-radius: 11px; background: none;
-      font: inherit; font-weight: 600; color: #5a6779; }
-    nav button.on { background: #fff; color: #1652d9; box-shadow: 0 2px 8px #101c2e1f; }
+      font: inherit; font-weight: 600; color: var(--ap-muted); }
+    nav button.on { background: var(--ap-card); color: var(--ap-accent); box-shadow: 0 2px 8px #101c2e1f; }
     section { margin-top: 36px; text-align: center; }
-    h2 { font-size: 1.5rem; font-weight: 800; color: #101c2e; }
+    h2 { font-size: 1.5rem; font-weight: 800; color: var(--ap-ink); }
     .stage { position: relative; margin: 16px 0; }
     .stage svg { display: block; width: 100%; }
-    .body { fill: #fff; stroke: #101c2e; stroke-width: 4; stroke-dasharray: 1; animation: draw 1.8s ease both; }
+    .body { fill: #fff; stroke: var(--ap-ink); stroke-width: 4; stroke-dasharray: 1; animation: draw 1.8s ease both; }
     .spot { position: absolute; width: 20px; height: 20px; padding: 0; transform: translate(-50%, -50%);
       border: 3px solid #fff; border-radius: 50%; background: #1652d9; box-shadow: 0 2px 8px #1652d980; }
     .spot::before { content: ''; position: absolute; inset: -8px; }
     .spot.on { width: 26px; height: 26px; background: #f97316; }
-    article { text-align: left; padding: 14px 18px; background: #fff; border-radius: 16px;
+    article { text-align: left; padding: 14px 18px; background: var(--ap-card); border-radius: 16px;
       border-left: 5px solid #1652d9; box-shadow: 0 12px 30px #101c2e14; }
-    article small { color: #1652d9; font-weight: 600; }
-    h3 { margin: 4px 0; font-weight: 700; color: #101c2e; }
-    p { margin: 0; color: #5a6779; }
+    article small { color: var(--ap-accent); font-weight: 600; }
+    h3 { margin: 4px 0; font-weight: 700; color: var(--ap-ink); }
+    p { margin: 0; color: var(--ap-muted); }
     @keyframes draw { from { stroke-dashoffset: 1; } }
   `]
 })

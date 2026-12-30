@@ -35,20 +35,20 @@
 /* @import "@ionic/angular/css/palettes/dark.always.css"; */
 /* @import "@ionic/angular/css/palettes/dark.class.css"; */
 @import '@ionic/angular/css/palettes/dark.system.css';
-app-auth-layout h1 { margin: 0; font-size: 1.7rem; font-weight: 800; color: #101c2e; }
-.auth-sub { margin: 4px 0 20px; color: #5a6779; }
+app-auth-layout h1 { margin: 0; font-size: 1.7rem; font-weight: 800; color: var(--ap-ink); }
+.auth-sub { margin: 4px 0 20px; color: var(--ap-muted); }
 .auth-form { display: grid; gap: 14px; }
-.auth-form ion-input { --border-radius: 14px; --background: #fff; }
+.auth-form ion-input { --border-radius: 14px; --background: var(--ap-card); }
 .auth-form ion-button { --border-radius: 14px; --box-shadow: 0 8px 20px #1652d940; margin: 6px 0 0; }
-.auth-error { padding: 12px 14px; border-radius: 10px; background: #fdecec; color: #9b1c1c; }
-html, body { background-color: #eaf1ff; }
+.auth-error { padding: 12px 14px; border-radius: 10px; background: var(--ap-err-bg); color: var(--ap-err); }
+html, body { background-color: var(--ap-soft); }
 ion-toast.toast-unverified {
-  --background: #fff6ef;
-  --color: #7a3306;
+  --background: var(--ap-warn-bg);
+  --color: var(--ap-warn);
   --border-radius: 16px;
   --border-color: #ffd8bd;
   --border-style: solid;
   --border-width: 1px;
   --box-shadow: 0 10px 28px #101c2e26;
-  --button-color: #a8470a;
+  --button-color: var(--ap-warn);
 }

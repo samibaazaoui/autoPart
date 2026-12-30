@@ -79,47 +79,47 @@ interface Me {
     </ion-content>
   `,
   styles: [`
-    ion-toolbar { --background: #eaf1ff; }
-    ion-content { --background: #f4f7fd; }
+    ion-toolbar { --background: var(--ap-soft); }
+    ion-content { --background: var(--ap-bg); }
     .page-title { padding: 14px 16px 10px; }
     h1 { position: relative; margin: 0; padding-bottom: 8px; font-size: 2.1rem; font-weight: 800;
-      letter-spacing: -.03em; color: #101c2e; }
+      letter-spacing: -.03em; color: var(--ap-ink); }
     h1::after { content: ""; position: absolute; left: 0; bottom: 0; width: 44px; height: 5px;
       border-radius: 99px; background: #1652d9; animation: grow .6s cubic-bezier(.2, .8, .2, 1); }
 
-    section { margin: 12px 16px; padding: 18px; border-radius: 18px; background: #fff;
+    section { margin: 12px 16px; padding: 18px; border-radius: 18px; background: var(--ap-card);
       box-shadow: 0 6px 18px #101c2e12; }
     .identity { display: flex; align-items: center; gap: 14px; }
     .avatar { flex: none; display: grid; place-items: center; width: 68px; height: 68px; border-radius: 20px;
       background: #1652d9; color: #fff; font-size: 1.5rem; font-weight: 800;
       box-shadow: 0 4px 12px #1652d955; }
     .who { flex: 1; min-width: 0; }
-    h2 { margin: 0 0 4px; font-size: 1.25rem; font-weight: 800; color: #101c2e; overflow-wrap: anywhere; }
-    .who p { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .88rem; color: #5a6779; }
+    h2 { margin: 0 0 4px; font-size: 1.25rem; font-weight: 800; color: var(--ap-ink); overflow-wrap: anywhere; }
+    .who p { display: flex; align-items: center; gap: 6px; margin: 0; font-size: .88rem; color: var(--ap-muted); }
     .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .who ion-icon { flex: none; }
     .copy { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0;
-      border-radius: 12px; background: #eaf1ff; color: #1652d9; font-size: 20px; transition: transform .15s; }
+      border-radius: 12px; background: var(--ap-soft); color: var(--ap-accent); font-size: 20px; transition: transform .15s; }
     .copy:active { transform: scale(.92); }
-    .copy:focus-visible { outline: 2px solid #101c2e; }
+    .copy:focus-visible { outline: 2px solid var(--ap-ink); }
 
     .head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-    h3 { margin: 0; font-size: 1rem; font-weight: 700; color: #101c2e; }
-    .head strong { font-size: 1.7rem; font-weight: 800; color: #0f6b37; font-variant-numeric: tabular-nums; }
-    .gauge { height: 12px; margin: 10px 0 14px; overflow: hidden; border-radius: 99px; background: #e8edf5; }
+    h3 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--ap-ink); }
+    .head strong { font-size: 1.7rem; font-weight: 800; color: var(--ap-ok); font-variant-numeric: tabular-nums; }
+    .gauge { height: 12px; margin: 10px 0 14px; overflow: hidden; border-radius: 99px; background: var(--ap-line); }
     .fill { height: 100%; border-radius: 99px; background: #15914a; transition: width .6s ease;
       animation: grow .9s cubic-bezier(.2, .8, .2, 1); }
     dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0; }
-    dl div { padding: 10px; border-radius: 14px; background: #eef2f9; text-align: center; color: #101c2e; }
-    dl .ok { background: #e3f5ea; color: #0f6b37; }
-    dl .todo { background: #fff0e5; color: #a8470a; }
+    dl div { padding: 10px; border-radius: 14px; background: var(--ap-chip); text-align: center; color: var(--ap-ink); }
+    dl .ok { background: var(--ap-ok-bg); color: var(--ap-ok); }
+    dl .todo { background: var(--ap-warn-bg); color: var(--ap-warn); }
     dt { font-size: .75rem; font-weight: 700; }
     dd { margin: 2px 0 0; font-size: 1.4rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 
     .skeleton { margin: 12px 16px; }
     .skeleton ion-skeleton-text { height: 104px; border-radius: 18px; }
     .msg { margin: 16px; text-align: center; }
-    .error { color: #b42318; }
+    .error { color: var(--ap-err); }
     .logout { margin: 24px 16px; }
     .logout ion-button { --border-radius: 14px; min-height: 48px; }
     @keyframes grow { from { width: 0; } }

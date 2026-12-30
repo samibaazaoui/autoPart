@@ -1,5 +1,5 @@
 ion-tab-bar {
-  --background: #fff;
+  --background: var(--ap-card);
   --border: 0;
   position: relative;
   height: auto;
@@ -28,15 +28,15 @@ ion-tab-bar {
     height: 100%;
     margin: 0 auto;
     border-radius: 99px;
-    background: #dbe7ff;
+    background: var(--ap-pill);
   }
 }
 
 ion-tab-button {
   --background: transparent;
-  --color: #5a6779;
-  --color-selected: #1652d9;
-  --color-focused: #1652d9;
+  --color: var(--ap-muted);
+  --color-selected: var(--ap-accent);
+  --color-focused: var(--ap-accent);
   --ripple-color: transparent;
   z-index: 1;
   min-height: 60px;
@@ -58,7 +58,7 @@ ion-tab-button {
   &:active ion-icon { transform: scale(.82); }
 
   &.tab-selected {
-    ion-icon { color: #1652d9; transform: scale(1.08); }
+    ion-icon { color: var(--ap-accent); transform: scale(1.08); }
     ion-label { font-weight: 800; }
   }
 }

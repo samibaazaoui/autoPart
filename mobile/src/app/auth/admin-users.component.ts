@@ -48,25 +48,25 @@ interface AdminUser {
     </section>
   `,
   styles: [`
-    section { margin: 12px 16px; padding: 18px; border-radius: 18px; background: #fff;
+    section { margin: 12px 16px; padding: 18px; border-radius: 18px; background: var(--ap-card);
       box-shadow: 0 6px 18px #101c2e12; }
     .head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    h3 { margin: 0; font-size: 1rem; font-weight: 700; color: #101c2e; }
-    .count { padding: 4px 10px; border-radius: 99px; background: #fff0e5; color: #a8470a;
+    h3 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--ap-ink); }
+    .count { padding: 4px 10px; border-radius: 99px; background: var(--ap-warn-bg); color: var(--ap-warn);
       font-size: .75rem; font-weight: 700; }
-    .row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #e8edf5; }
+    .row { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--ap-line); }
     .row:last-child { border-bottom: 0; padding-bottom: 0; }
     .who { display: grid; flex: 1; min-width: 0; gap: 2px; justify-items: start; }
-    .who strong { color: #101c2e; overflow-wrap: anywhere; }
-    .who span { font-size: .85rem; color: #5a6779; overflow-wrap: anywhere; }
-    small { margin-top: 2px; padding: 2px 10px; border-radius: 99px; background: #fff0e5; color: #a8470a;
+    .who strong { color: var(--ap-ink); overflow-wrap: anywhere; }
+    .who span { font-size: .85rem; color: var(--ap-muted); overflow-wrap: anywhere; }
+    small { margin-top: 2px; padding: 2px 10px; border-radius: 99px; background: var(--ap-warn-bg); color: var(--ap-warn);
       font-weight: 700; }
-    small.ok { background: #e3f5ea; color: #0f6b37; }
+    small.ok { background: var(--ap-ok-bg); color: var(--ap-ok); }
     ion-toggle { flex: none; --track-background-checked: #15914a; }
-    .msg { margin: 16px 0 0; text-align: center; color: #5a6779; }
-    .error { color: #b42318; }
+    .msg { margin: 16px 0 0; text-align: center; color: var(--ap-muted); }
+    .error { color: var(--ap-err); }
     .retry { display: block; margin: 8px auto 0; min-height: 44px; border: 0; background: none;
-      color: #1652d9; font: inherit; font-weight: 700; }
+      color: var(--ap-accent); font: inherit; font-weight: 700; }
   `]
 })
 export class AdminUsersComponent {

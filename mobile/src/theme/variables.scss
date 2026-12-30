@@ -8,3 +8,54 @@
   --ion-color-primary-shade: #1348bf;
   --ion-color-primary-tint: #2d63dd;
 }
+/* AutoPart : theme clair / sombre */
+:root {
+  color-scheme: light dark;
+  --ap-bg: #f4f7fd;
+  --ap-soft: #eaf1ff;
+  --ap-card: #ffffff;
+  --ap-ink: #101c2e;
+  --ap-muted: #5a6779;
+  --ap-line: #e3e9f4;
+  --ap-chip: #eef2f9;
+  --ap-pill: #dbe7ff;
+  --ap-accent: #1652d9;
+  --ap-ok: #0f6b37;
+  --ap-ok-bg: #e3f5ea;
+  --ap-warn: #a8470a;
+  --ap-warn-bg: #fff3e9;
+  --ap-err: #b42318;
+  --ap-err-bg: #fdecec;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+  --ap-bg: #0b1220;
+  --ap-soft: #111c30;
+  --ap-card: #17223a;
+  --ap-ink: #eef3fb;
+  --ap-muted: #a7b4c8;
+  --ap-line: #2b3855;
+  --ap-chip: #222f4b;
+  --ap-pill: #233a6b;
+  --ap-accent: #8ab0ff;
+  --ap-ok: #7ee2a4;
+  --ap-ok-bg: #12331f;
+  --ap-warn: #ffb884;
+  --ap-warn-bg: #3a2414;
+  --ap-err: #ff9d94;
+  --ap-err-bg: #3d1a1a;
+  }
+
+  :root.ios, :root.md {
+    --ion-background-color: var(--ap-bg);
+    --ion-background-color-rgb: 11, 18, 32;
+    --ion-text-color: var(--ap-ink);
+    --ion-text-color-rgb: 238, 243, 251;
+    --ion-toolbar-background: var(--ap-soft);
+    --ion-item-background: var(--ap-card);
+    --ion-card-background: var(--ap-card);
+    --ion-tab-bar-background: var(--ap-card);
+    --ion-overlay-background-color: var(--ap-card);
+  }
+}

@@ -51,8 +51,8 @@ export class VerificationService {
   `,
   styles: [`
     .badge { display: flex; align-items: center; gap: 12px; margin: 12px 16px; padding: 14px 16px;
-      border-radius: 16px; border: 1px solid #ffd8bd; background: #fff6ef; color: #7a3306; }
-    .badge.ok { border-color: #bfe6cd; background: #e3f5ea; color: #0f6b37; }
+      border-radius: 16px; border: 1px solid #ffd8bd; background: var(--ap-warn-bg); color: var(--ap-warn); }
+    .badge.ok { border-color: #bfe6cd; background: var(--ap-ok-bg); color: var(--ap-ok); }
     ion-icon { flex: none; font-size: 28px; }
     strong { font-size: .95rem; }
     p { margin: 2px 0 0; font-size: .82rem; }
