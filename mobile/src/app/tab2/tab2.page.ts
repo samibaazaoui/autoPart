@@ -367,7 +367,7 @@ export class Tab2Page {
   }
 
   more(): void {
-    this.limit.update(n => n + 50);
+    this.limit.update(n => n + 10);
   }
 
   niveau(score: number): { code: string; label: string; conseil: string } {
