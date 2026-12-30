@@ -3,7 +3,11 @@ package org.example.backend.controller;
 
 import org.example.backend.dto.PieceImageResponse;
 import org.example.backend.service.PieceImageService;
-
+import org.example.backend.util.ImageGate;
+import java.io.IOException;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.core.io.Resource;
@@ -96,6 +100,48 @@ public class PieceImageController {
         return ResponseEntity.ok()
                 .contentType(contentType)
                 .body(resource);
+    }
+    // Keeps the 100 most recently used thumbnails in memory
+    private final Map<String, byte[]> thumbnails = Collections.synchronizedMap(
+            new LinkedHashMap<>(16, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, byte[]> eldest) {
+                    return size() > 100;
+                }
+            });
+
+    @GetMapping("/{imageId}/thumb")
+    public ResponseEntity<byte[]> getThumbnail(
+            @PathVariable UUID pieceId,
+            @PathVariable UUID imageId,
+            Authentication authentication
+    ) throws Exception {
+        // Also checks ownership
+        Resource resource = imageService.getImageFile(
+                pieceId, imageId, authentication.getName());
+
+        String key = resource.getFilename();
+        byte[] thumb = thumbnails.get(key);
+
+        if (thumb == null) {
+            byte[] original = resource.getContentAsByteArray();
+            try {
+                thumb = ImageGate.compress(original, 80_000);
+            } catch (IOException e) {
+                thumb = original; // unsupported format
+            }
+            thumbnails.put(key, thumb);
+        }
+
+        boolean jpeg = thumb.length > 1
+                && thumb[0] == (byte) 0xFF && thumb[1] == (byte) 0xD8;
+
+        MediaType type = jpeg
+                ? MediaType.IMAGE_JPEG
+                : MediaTypeFactory.getMediaType(resource)
+                .orElse(MediaType.APPLICATION_OCTET_STREAM);
+
+        return ResponseEntity.ok().contentType(type).body(thumb);
     }
 }
 
