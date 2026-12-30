@@ -1,5 +1,6 @@
 import { HttpClient, type HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   AlertController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput,
@@ -8,6 +9,7 @@ import {
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import { chevronForward, close, imageOutline, trashOutline } from 'ionicons/icons';
+import { catchError, EMPTY, map, mergeMap, Subject } from 'rxjs';
 
 import { API_URL } from '../auth/auth';
 
@@ -313,6 +315,7 @@ export class Tab2Page {
   busy = signal(false);
   error = signal('');
   private requested = new Set<string>();
+  private queue = new Subject<{ pieceId: string; imageId: string }>();
 
   form = inject(FormBuilder).nonNullable.group({
     nom: ['', Validators.required], marque: ['', Validators.required], modele: '', ref: '',
@@ -340,6 +343,18 @@ export class Tab2Page {
 
   constructor() {
     addIcons({ chevronForward, close, imageOutline, trashOutline });
+
+    // 3 images au maximum en même temps
+    this.queue.pipe(
+      mergeMap(({ pieceId, imageId }) =>
+        this.http.get(`${API_URL}/pieces/${pieceId}/images/${imageId}/thumb`, { responseType: 'blob' }).pipe(
+          map(blob => ({ imageId, blob })),
+          catchError(() => { this.requested.delete(imageId); return EMPTY; })
+        ), 3),
+      takeUntilDestroyed()
+    ).subscribe(({ imageId, blob }) =>
+      this.images.update(m => ({ ...m, [imageId]: URL.createObjectURL(blob) })));
+
     effect(() => {
       const list = this.shown();
       const piece = this.selected();
@@ -461,9 +476,6 @@ export class Tab2Page {
   private loadImage(pieceId: string, imageId?: string): void {
     if (!imageId || this.requested.has(imageId)) return;
     this.requested.add(imageId);
-    this.http.get(`${API_URL}/pieces/${pieceId}/images/${imageId}/thumb`, { responseType: 'blob' }).subscribe({  
-      next: blob => this.images.update(m => ({ ...m, [imageId]: URL.createObjectURL(blob) })),
-      error: () => this.requested.delete(imageId)
-    });
+    this.queue.next({ pieceId, imageId });
   }
 }
