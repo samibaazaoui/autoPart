@@ -126,6 +126,7 @@ public class ImageStorageService implements ApplicationRunner {
         }
 
         fileRepository.deleteById(filename);
+        fileRepository.deleteById("thumb_" + filename);
         Files.deleteIfExists(file);
     }
 }

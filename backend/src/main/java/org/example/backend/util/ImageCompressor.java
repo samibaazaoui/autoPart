@@ -172,4 +172,24 @@ public final class ImageCompressor {
             writer.dispose();
         }
     }
+    public static byte[] toThumbnail(byte[] src) throws IOException {
+        try (var input = new javax.imageio.stream.MemoryCacheImageInputStream(
+                new ByteArrayInputStream(src))) {
+
+            Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) return src; // format non lisible (ex. WEBP)
+
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(input);
+                int side = Math.max(reader.getWidth(0), reader.getHeight(0));
+                int step = Math.max(1, side / 600);
+                ImageReadParam param = reader.getDefaultReadParam();
+                param.setSourceSubsampling(step, step, 0, 0);
+                return writeJpeg(scale(reader.read(0, param), 600), 0.75f);
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
 }

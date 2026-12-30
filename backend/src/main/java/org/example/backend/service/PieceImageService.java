@@ -245,4 +245,13 @@ public class PieceImageService {
                         "Piece not found"
                 ));
     }
+    @Transactional(readOnly = true)
+    public String getImageFilename(UUID pieceId, UUID imageId, String email) {
+        Piece piece = findOwnedPiece(pieceId, email);
+        return imageRepository
+                .findByIdAndPiece_Id(imageId, piece.getId())
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Image not found"))
+                .getImageUrl();
+    }
 }

@@ -1,26 +1,21 @@
-
 package org.example.backend.controller;
 
+import lombok.RequiredArgsConstructor;
 import org.example.backend.dto.PieceImageResponse;
 import org.example.backend.service.PieceImageService;
-import org.example.backend.util.ImageGate;
-import java.io.IOException;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.Map;
-import lombok.RequiredArgsConstructor;
-
+import org.example.backend.service.ThumbnailService;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.MediaTypeFactory;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.HttpStatus;
-
 import org.springframework.security.core.Authentication;
-
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 
@@ -30,6 +25,7 @@ import java.util.UUID;
 public class PieceImageController {
 
     private final PieceImageService imageService;
+    private final ThumbnailService thumbnailService;
 
     // ADD MULTIPLE IMAGES
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -101,47 +97,33 @@ public class PieceImageController {
                 .contentType(contentType)
                 .body(resource);
     }
-    // Keeps the 100 most recently used thumbnails in memory
-    private final Map<String, byte[]> thumbnails = Collections.synchronizedMap(
-            new LinkedHashMap<>(16, 0.75f, true) {
-                @Override
-                protected boolean removeEldestEntry(Map.Entry<String, byte[]> eldest) {
-                    return size() > 100;
-                }
-            });
 
+    // DISPLAY THUMBNAIL
     @GetMapping("/{imageId}/thumb")
     public ResponseEntity<byte[]> getThumbnail(
             @PathVariable UUID pieceId,
             @PathVariable UUID imageId,
             Authentication authentication
-    ) throws Exception {
+    ) throws IOException {
         // Also checks ownership
-        Resource resource = imageService.getImageFile(
-                pieceId, imageId, authentication.getName());
-
-        String key = resource.getFilename();
-        byte[] thumb = thumbnails.get(key);
-
-        if (thumb == null) {
-            byte[] original = resource.getContentAsByteArray();
-            try {
-                thumb = ImageGate.compress(original, 80_000);
-            } catch (IOException e) {
-                thumb = original; // unsupported format
-            }
-            thumbnails.put(key, thumb);
-        }
+        String filename = imageService.getImageFilename(
+                pieceId,
+                imageId,
+                authentication.getName()
+        );
+        byte[] thumb = thumbnailService.get(filename);
 
         boolean jpeg = thumb.length > 1
                 && thumb[0] == (byte) 0xFF && thumb[1] == (byte) 0xD8;
 
-        MediaType type = jpeg
+        MediaType contentType = jpeg
                 ? MediaType.IMAGE_JPEG
-                : MediaTypeFactory.getMediaType(resource)
+                : MediaTypeFactory.getMediaType(filename)
                 .orElse(MediaType.APPLICATION_OCTET_STREAM);
 
-        return ResponseEntity.ok().contentType(type).body(thumb);
+        return ResponseEntity.ok()
+                .contentType(contentType)
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
+                .body(thumb);
     }
 }
-
