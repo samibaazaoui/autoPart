@@ -306,7 +306,7 @@ export class Tab2Page {
   images = signal<Record<string, string>>({});   // clé : id de l'image
   query = signal('');
   filter = signal('ALL');
-  limit = signal(50);
+  limit = signal(10);
   selected = signal<Piece | null>(null);
   photo = signal('');
   loading = signal(false);
