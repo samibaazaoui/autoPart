@@ -306,7 +306,7 @@ export class Tab2Page {
   images = signal<Record<string, string>>({});   // clé : id de l'image
   query = signal('');
   filter = signal('ALL');
-  limit = signal(10);
+  limit = signal(50);
   selected = signal<Piece | null>(null);
   photo = signal('');
   loading = signal(false);
@@ -367,7 +367,7 @@ export class Tab2Page {
   }
 
   more(): void {
-    this.limit.update(n => n + 10);
+    this.limit.update(n => n + 50);
   }
 
   niveau(score: number): { code: string; label: string; conseil: string } {
