@@ -1,9 +1,11 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, inject, signal,isDevMode } from '@angular/core';
 import { Observable, tap } from 'rxjs';
 import { AuthResponse, LoginRequest, RegisterRequest, User } from './auth.models';
 
-export const API_URL = 'http://localhost:8081/api';
+export const API_URL = isDevMode()
+  ? 'http://localhost:8081/api'
+  : 'https://autopart-83s2.onrender.com/api';
 const TOKEN_KEY = 'autopart_token';
 
 @Injectable({ providedIn: 'root' })

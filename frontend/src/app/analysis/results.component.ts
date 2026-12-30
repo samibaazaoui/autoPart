@@ -347,7 +347,7 @@ export class ResultsComponent implements OnInit, OnDestroy {
       .sort((a, b) => Number(b.analysisId === this.analysisId) - Number(a.analysisId === this.analysisId));
   });
 
-  readonly step = 5;
+  readonly step = 15;
   limit = signal(this.step);
   shown = computed(() => this.visible().slice(0, this.limit()));
   private requested = new Set<string>();
