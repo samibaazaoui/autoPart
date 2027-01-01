@@ -123,7 +123,7 @@ public class PieceImageController {
 
         return ResponseEntity.ok()
                 .contentType(contentType)
-                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
+                .cacheControl(CacheControl.maxAge(Duration.ofDays(7)).cachePrivate()) // ici
                 .body(thumb);
     }
 }
