@@ -4,7 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.example.backend.entity.StoredFile;
 import org.example.backend.repository.StoredFileRepository;
 import org.example.backend.storage.ImageStorageService;
-import org.example.backend.util.ImageCompressor;
+import org.example.backend.util.ImageGate;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -25,11 +25,11 @@ public class ThumbnailService {
         var saved = fileRepository.findById(key);
         if (saved.isPresent()) return saved.get().getData();
 
-        synchronized (this) { // une seule fabrication à la fois
+        synchronized (this) {
             saved = fileRepository.findById(key);
             if (saved.isPresent()) return saved.get().getData();
             try {
-                byte[] thumb = ImageCompressor.toThumbnail(
+                byte[] thumb = ImageGate.thumbnail(
                         Files.readAllBytes(storage.load(filename)));
                 fileRepository.save(new StoredFile(key, thumb));
                 return thumb;

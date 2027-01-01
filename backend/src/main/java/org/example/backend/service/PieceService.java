@@ -49,7 +49,11 @@ public class PieceService {
                 .ref(ref)
                 .nom(request.nom().trim())
                 .marque(request.marque().trim())
-                .modele(blankToNull(request.modele()))                .description(request.description())
+                .modele(blankToNull(request.modele()))
+                .description(request.description())
+                .anneeDebut(request.anneeDebut())    // ajouté
+                .anneeFin(request.anneeFin())        // ajouté
+                .generation(request.generation())    // ajouté
                 .user(user)
                 .build();
 
