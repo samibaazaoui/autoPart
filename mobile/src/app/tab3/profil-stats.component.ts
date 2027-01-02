@@ -76,9 +76,6 @@ type Periode = '7' | '30' | 'tout';
             <div><dt>Disponibles</dt><dd>{{ stock().disponibles }}</dd></div>
             <div><dt>Ajoutées à la main</dt><dd>{{ stock().manuelles }}</dd></div>
             <div><dt>Analysées par photo</dt><dd>{{ stock().analysees }}</dd></div>
-            @if (stock().confiance !== null) {
-              <div><dt>Confiance moyenne</dt><dd>{{ stock().confiance }} %</dd></div>
-            }
           </dl>
         </div>
       </section>
