@@ -11,6 +11,8 @@ import { AdminUsersComponent } from '../auth/admin-users.component';
 import { API_URL, AuthService } from '../auth/auth';
 import { VerifiedBadgeComponent } from '../auth/verification';
 
+import { ProfilStatsComponent } from './profil-stats.component';
+
 interface Me {
   name: string;
   email: string;
@@ -21,7 +23,7 @@ interface Me {
 @Component({
   selector: 'app-tab3',
   imports: [IonButton, IonContent, IonHeader, IonIcon, IonRefresher, IonRefresherContent,
-    IonSkeletonText, IonToolbar, VerifiedBadgeComponent, AdminUsersComponent],
+    IonSkeletonText, IonToolbar, VerifiedBadgeComponent, AdminUsersComponent,ProfilStatsComponent],
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar>
@@ -70,6 +72,7 @@ interface Me {
           </dl>
         </section>
       }
+      <app-profil-stats />
 
       <div class="logout">
         <ion-button expand="block" fill="outline" color="danger" (click)="confirmLogout()">
@@ -133,6 +136,7 @@ export class Tab3Page {
   private alerts = inject(AlertController);
   private toasts = inject(ToastController);
   private adminUsers = viewChild(AdminUsersComponent);
+  private profilStats = viewChild(ProfilStatsComponent);
 
   user = signal<Me | null>(null);
   pieces = signal<{ status: string }[] | null>(null);
@@ -161,6 +165,7 @@ export class Tab3Page {
     const complete = () => (event?.target as HTMLIonRefresherElement | undefined)?.complete();
     this.error.set('');
     this.adminUsers()?.load();
+    this.profilStats()?.load();
 
     this.http.get<Me>(`${API_URL}/users/me`).subscribe({
       next: user => this.user.set(user),

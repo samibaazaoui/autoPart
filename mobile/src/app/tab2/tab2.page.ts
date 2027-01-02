@@ -2,34 +2,42 @@ import { HttpClient, type HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import {
   AlertController, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon, IonInput,
   IonItem, IonItemOption, IonItemOptions, IonItemSliding, IonModal, IonRefresher,
-  IonRefresherContent, IonSearchbar, IonSkeletonText, IonTextarea, IonToolbar, ToastController
+  IonRefresherContent, IonRouterLink, IonSearchbar, IonSkeletonText, IonTextarea, IonToolbar, ToastController
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { chevronForward, close, imageOutline, trashOutline } from 'ionicons/icons';
+import { add, chevronForward, close, imageOutline, trashOutline } from 'ionicons/icons';
 import { catchError, EMPTY, map, mergeMap, Subject } from 'rxjs';
 
 import { API_URL } from '../auth/auth';
+import { VenteDialogComponent } from '../vente/vente-dialog';
+
+import { pieceSaved } from './piece-events';
 
 interface Piece {
-  id: string; ref: string | null; nom: string; marque: string | null; modele: string | null;
+  id: string; ref: string | null; nom: string | null; marque: string | null; modele: string | null;
   description: string | null; images: { id: string }[];
   anneeDebut: number | null; anneeFin: number | null; generation: string | null;
-  confiance: number | null; status: string;
+  confiance: number | null; status: string; analysisId: string | null;
 }
 
 @Component({
   selector: 'app-tab2',
-  imports: [ReactiveFormsModule, IonButton, IonButtons, IonContent, IonFooter, IonHeader, IonIcon,
-    IonInput, IonItem, IonItemOption, IonItemOptions, IonItemSliding, IonModal, IonRefresher,
+  imports: [VenteDialogComponent, ReactiveFormsModule, RouterLink, IonRouterLink, IonButton, IonButtons, IonContent, IonFooter, IonHeader,
+    IonIcon, IonInput, IonItem, IonItemOption, IonItemOptions, IonItemSliding, IonModal, IonRefresher,
     IonRefresherContent, IonSearchbar, IonSkeletonText, IonTextarea, IonToolbar],
   template: `
     <ion-header class="ion-no-border">
       <ion-toolbar>
         <div class="page-title">
           <h1>Mes pièces</h1>
+          <ion-button class="add" routerLink="/pieces/nouvelle" routerDirection="forward" aria-label="Ajouter une pièce">
+            <ion-icon slot="start" name="add"></ion-icon>
+            Ajouter
+          </ion-button>
           @if (pieces().length) {
             @let restantes = filters()[2].count;
             <p [class.pending]="restantes">
@@ -68,23 +76,30 @@ interface Piece {
         }
       } @else if (!visible().length) {
         <p class="msg">{{ pieces().length ? 'Aucun résultat. Changez la recherche ou le filtre.'
-          : 'Aucune pièce. Scannez-en une depuis l’accueil.' }}</p>
+          : 'Aucune pièce. Scannez-en une depuis l’accueil ou ajoutez-la à la main.' }}</p>
       }
+
+      @if (shown().length) { <p class="results">Appui long sur une pièce pour la vendre.</p> }
 
       @for (p of shown(); track p.id) {
         <ion-item-sliding #row>
-          <ion-item button lines="none" [detail]="false" (click)="open(p)">
+          <ion-item button lines="none" [detail]="false" (click)="tap(p)" (contextmenu)="$event.preventDefault()"
+                    (pointerdown)="pressStart($event, p)" (pointermove)="pressMove($event)"
+                    (pointerup)="pressEnd()" (pointercancel)="pressEnd()" (pointerleave)="pressEnd()">
             <div class="thumb" slot="start">
-              @if (images()[p.images[0]?.id ?? '']; as src) { <img [src]="src" [alt]="p.nom"> }
+              @if (!p.images.length) { <img src="assets/logo.png" alt="Aucune photo"> }
+              @else if (images()[p.images[0].id]; as src) { <img [src]="src" [alt]="p.nom ?? ''"> }
               @else { <ion-icon name="image-outline"></ion-icon> }
             </div>
             <div class="info">
-              <h2>{{ p.nom }}</h2>
+              <h2>{{ p.nom || 'Pièce sans nom' }}</h2>
               <p>{{ p.marque || 'Marque inconnue' }} {{ p.modele }}</p>
               <div class="chips">
                 <span [class]="p.status === 'VALIDATED' ? 'ok' : 'todo'">
                   {{ p.status === 'VALIDATED' ? 'Validée' : 'À valider' }}
                 </span>
+                @if (!p.analysisId) { <span class="manual">Manuelle</span> }
+                @if (sold().has(p.id)) { <span class="sold">Vendue</span> }
                 @if (p.ref) { <span>Réf. {{ p.ref }}</span> }
               </div>
             </div>
@@ -107,6 +122,9 @@ interface Piece {
         </div>
       }
 
+      <app-vente-dialog [cible]="cible()" [busy]="sellBusy()" [error]="sellError()"
+        (confirmed)="sell($event)" (closed)="selling.set(null)"></app-vente-dialog>
+
       <ion-modal [isOpen]="!!selected()" (didDismiss)="selected.set(null)">
         <ng-template>
           <ion-header class="ion-no-border">
@@ -122,7 +140,8 @@ interface Piece {
           <ion-content>
             @if (selected(); as p) {
               <figure class="hero">
-                @if (images()[photo()]; as src) { <img [src]="src" [alt]="p.nom"> }
+                @if (!p.images.length) { <img src="assets/logo.png" alt="Aucune photo"> }
+                @else if (images()[photo()]; as src) { <img [src]="src" [alt]="p.nom ?? ''"> }
                 @else { <ion-icon name="image-outline"></ion-icon> }
                 @if (p.images.length > 1) { <figcaption>{{ rang(p) }} / {{ p.images.length }}</figcaption> }
               </figure>
@@ -137,7 +156,7 @@ interface Piece {
                 </div>
               }
               <div class="title">
-                <h2>{{ p.nom }}</h2>
+                <h2>{{ p.nom || 'Pièce sans nom' }}</h2>
                 <span [class]="p.status === 'VALIDATED' ? 'ok' : 'todo'">
                   {{ p.status === 'VALIDATED' ? 'Validée' : 'À valider' }}
                 </span>
@@ -161,8 +180,8 @@ interface Piece {
               <form [formGroup]="form" (ngSubmit)="save(p)">
                 <section>
                   <h4>Identification</h4>
-                  <ion-input label="Nom *" labelPlacement="stacked" fill="outline" formControlName="nom" [maxlength]="100"></ion-input>
-                  <ion-input label="Marque *" labelPlacement="stacked" fill="outline" formControlName="marque" [maxlength]="100"></ion-input>
+                  <ion-input [label]="p.analysisId ? 'Nom *' : 'Nom'" labelPlacement="stacked" fill="outline" formControlName="nom" [maxlength]="100"></ion-input>
+                  <ion-input [label]="p.analysisId ? 'Marque *' : 'Marque'" labelPlacement="stacked" fill="outline" formControlName="marque" [maxlength]="100"></ion-input>
                   <div class="row">
                     <ion-input label="Modèle" labelPlacement="stacked" fill="outline" formControlName="modele" [maxlength]="100"></ion-input>
                     <ion-input label="Référence" labelPlacement="stacked" fill="outline" formControlName="ref" [maxlength]="100"></ion-input>
@@ -203,13 +222,14 @@ interface Piece {
   styles: [`
     ion-toolbar { --background: var(--ap-soft); }
     ion-content { --background: var(--ap-bg); }
-    .page-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    .add { margin: 0; min-height: 44px; font-weight: 700; --border-radius: 14px; --box-shadow: 0 6px 16px #1652d944; }
+    .page-title { display: grid; grid-template-columns: 1fr auto; align-items: center; justify-items: start; gap: 8px;
       padding: 14px 16px 4px; }
-    h1 { position: relative; margin: 0; padding-bottom: 8px; font-size: 2.1rem; font-weight: 800;
+    h1 { position: relative; margin: 0; padding-bottom: 8px; font-size: 2.1rem; font-weight: 698;
       letter-spacing: -.03em; color: var(--ap-ink); }
     h1::after { content: ""; position: absolute; left: 0; bottom: 0; width: 44px; height: 5px; border-radius: 99px;
       background: #1652d9; animation: draw .6s cubic-bezier(.2, .8, .2, 1); }
-    .page-title p { display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; border-radius: 99px;
+    .page-title p { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 6px 12px; border-radius: 99px;
       background: var(--ap-card); color: var(--ap-ok); font-size: .82rem; font-weight: 700; }
     .page-title p.pending { color: var(--ap-warn); }
     .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
@@ -225,14 +245,14 @@ interface Piece {
     .results { margin: 0 20px 6px; font-size: .82rem; color: var(--ap-muted); }
     button { font: inherit; }
     .strip { display: flex; gap: 10px; overflow-x: auto; padding: 4px 16px 10px; }
-    .stats { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin: 4px 16px 12px;
+    .stats { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin: 4px 16px 12px;
       padding: 4px; border-radius: 16px; background: var(--ap-card); }
-    .thumb-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3);
+    .thumb-pill { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 4);
       border-radius: 12px; background: #1652d9; box-shadow: 0 4px 12px #1652d955;
       transition: transform .35s cubic-bezier(.3, 1.2, .4, 1); }
-    .stats button { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px;
-      min-width: 0; min-height: 44px; padding: 0 4px; border: 0; border-radius: 12px; background: none;
-      color: var(--ap-muted); font-size: .85rem; font-weight: 700; white-space: nowrap; transition: color .25s, transform .15s; }
+    .stats button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; min-width: 0; min-height: 48px; padding: 6px 2px; border: 0; border-radius: 12px; background: none;
+      color: var(--ap-muted); font-size: .78rem; font-weight: 700; white-space: nowrap; transition: color .25s, transform .15s; }
     .stats button:active { transform: scale(.95); }
     .stats button:focus-visible { outline: 2px solid var(--ap-ink); }
     .stats strong { min-width: 22px; padding: 1px 6px; border-radius: 99px; background: var(--ap-soft);
@@ -254,6 +274,11 @@ interface Piece {
     .chips span { padding: 3px 10px; border-radius: 99px; background: var(--ap-chip); color: var(--ap-muted); font-size: .75rem; }
     .chips .ok { background: var(--ap-ok-bg); color: var(--ap-ok); font-weight: 700; }
     .chips .todo { background: var(--ap-warn-bg); color: var(--ap-warn); font-weight: 700; }
+    .chips .manual { background: #f0e9ff; color: #6b3fc4; font-weight: 700; }
+    @media (prefers-color-scheme: dark) { .chips .manual { background: #2e2350; color: #c9b2ff; } }
+    .chips .sold { background: #fff1f1; color: #c0392b; font-weight: 700; }
+    @media (prefers-color-scheme: dark) { .chips .sold { background: #3a1c20; color: #ffaaa3; } }
+    ion-item-sliding ion-item { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     .skeleton { margin: 12px 16px; }
     .skeleton ion-skeleton-text { height: 112px; border-radius: 18px; }
     .msg { margin: 16px; text-align: center; color: var(--ap-muted); }
@@ -314,6 +339,18 @@ export class Tab2Page {
   loading = signal(false);
   busy = signal(false);
   error = signal('');
+  sold = signal(new Set<string>());
+  selling = signal<Piece | null>(null);
+  sellBusy = signal(false);
+  sellError = signal('');
+  cible = computed(() => {
+    const p = this.selling();
+    return p ? { nom: p.nom || 'Pièce sans nom', detail: p.ref ? 'Réf. ' + p.ref : p.marque ?? '' } : null;
+  });
+  private pressTimer?: ReturnType<typeof setTimeout>;
+  private pressX = 0;
+  private pressY = 0;
+  private longPressed = false;
   private requested = new Set<string>();
   private queue = new Subject<{ pieceId: string; imageId: string }>();
 
@@ -325,14 +362,15 @@ export class Tab2Page {
   filters = computed(() => [
     { value: 'ALL', label: 'Toutes' },
     { value: 'VALIDATED', label: 'Validées' },
-    { value: 'PENDING_VALIDATION', label: 'À valider' }
-  ].map(f => ({ ...f, count: this.pieces().filter(p => f.value === 'ALL' || p.status === f.value).length })));
+    { value: 'PENDING_VALIDATION', label: 'À valider' },
+    { value: 'MANUAL', label: 'Manuelles' }
+  ].map(f => ({ ...f, count: this.pieces().filter(p => this.matches(p, f.value)).length })));
 
   visible = computed(() => {
     // chaque mot doit être trouvé, sans tenir compte des accents ni de l'ordre
     const words = this.normalize(this.query()).split(/\s+/).filter(Boolean);
     return this.pieces()
-      .filter(p => this.filter() === 'ALL' || p.status === this.filter())
+      .filter(p => this.matches(p, this.filter()))
       .filter(p => {
         const text = this.normalize([p.nom, p.marque, p.modele, p.ref].join(' '));
         return words.every(w => text.includes(w));
@@ -342,7 +380,10 @@ export class Tab2Page {
   position = computed(() => this.filters().findIndex(f => f.value === this.filter()));
 
   constructor() {
-    addIcons({ chevronForward, close, imageOutline, trashOutline });
+    addIcons({ add, chevronForward, close, imageOutline, trashOutline });
+
+    // recharge après un ajout manuel
+    pieceSaved.pipe(takeUntilDestroyed()).subscribe(() => this.load());
 
     // 3 images au maximum en même temps
     this.queue.pipe(
@@ -375,9 +416,60 @@ export class Tab2Page {
     };
     this.loading.set(true);
     this.error.set('');
+    this.http.get<{ pieceId: string }[]>(`${API_URL}/ventes`).subscribe({
+      next: list => this.sold.set(new Set(list.map(v => v.pieceId))),
+      error: () => this.error.set('Impossible de charger vos ventes.')
+    });
     this.http.get<Piece[]>(`${API_URL}/pieces`).subscribe({
       next: list => { this.pieces.set(list.filter(p => p.status !== 'REJECTED')); done(); },
       error: () => { this.error.set('Impossible de charger vos pièces.'); done(); }
+    });
+  }
+
+  pressStart(event: PointerEvent, p: Piece): void {
+    this.pressEnd();
+    this.longPressed = false;
+    this.pressX = event.clientX;
+    this.pressY = event.clientY;
+    this.pressTimer = setTimeout(() => {
+      this.longPressed = true;
+      navigator.vibrate?.(30);
+      if (this.sold().has(p.id)) void this.notify('Cette pièce est déjà vendue');
+      else if (p.status !== 'VALIDATED') void this.notify('Validez la pièce avant de la vendre');
+      else { this.sellError.set(''); this.selling.set(p); }
+    }, 600);
+  }
+
+  // un défilement ou un glissement annule l'appui long
+  pressMove(event: PointerEvent): void {
+    if (Math.hypot(event.clientX - this.pressX, event.clientY - this.pressY) > 10) this.pressEnd();
+  }
+
+  pressEnd(): void {
+    clearTimeout(this.pressTimer);
+  }
+
+  tap(p: Piece): void {
+    if (this.longPressed) this.longPressed = false;
+    else this.open(p);
+  }
+
+  sell(prix: number): void {
+    const p = this.selling();
+    if (!p || this.sellBusy()) return;
+    this.sellBusy.set(true);
+    this.sellError.set('');
+    this.http.post(`${API_URL}/ventes`, { pieceId: p.id, prix }).subscribe({
+      next: () => {
+        this.sold.update(set => new Set(set).add(p.id));
+        this.sellBusy.set(false);
+        this.selling.set(null);
+        void this.notify('Pièce vendue');
+      },
+      error: (e: HttpErrorResponse) => {
+        this.sellBusy.set(false);
+        this.sellError.set(e.status === 409 ? 'Cette pièce ne peut pas être vendue.' : 'La vente a échoué.');
+      }
     });
   }
 
@@ -395,14 +487,23 @@ export class Tab2Page {
     return p.images.findIndex(img => img.id === this.photo()) + 1;
   }
 
+  private matches(p: Piece, filter: string): boolean {
+    if (filter === 'ALL') return true;
+    return filter === 'MANUAL' ? !p.analysisId : p.status === filter;
+  }
+
   private normalize(value: string): string {
     return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   }
 
   open(p: Piece): void {
     this.error.set('');
+    // une pièce manuelle n'exige ni nom ni marque
+    for (const control of [this.form.controls.nom, this.form.controls.marque]) {
+      control.setValidators(p.analysisId ? Validators.required : null);
+    }
     this.form.reset({
-      nom: p.nom, marque: p.marque ?? '', modele: p.modele ?? '', ref: p.ref ?? '',
+      nom: p.nom ?? '', marque: p.marque ?? '', modele: p.modele ?? '', ref: p.ref ?? '',
       anneeDebut: String(p.anneeDebut ?? ''), anneeFin: String(p.anneeFin ?? ''),
       generation: p.generation ?? '', description: p.description ?? ''
     });
@@ -445,7 +546,7 @@ export class Tab2Page {
     const pending = p.status !== 'VALIDATED';
     const alert = await this.alerts.create({
       header: pending ? 'Rejeter la pièce ?' : 'Supprimer la pièce ?',
-      message: p.nom,
+      message: p.nom || 'Pièce sans nom',
       buttons: [
         { text: 'Annuler', role: 'cancel' },
         { text: pending ? 'Rejeter' : 'Supprimer', role: 'destructive', handler: () => { this.remove(p); } }
@@ -464,7 +565,8 @@ export class Tab2Page {
         this.selected.set(null);
         void this.notify(p.status === 'VALIDATED' ? 'Pièce supprimée' : 'Pièce rejetée');
       },
-      error: () => this.error.set('L’opération a échoué.')
+      error: (e: HttpErrorResponse) => this.error.set(e.status === 409 && this.sold().has(p.id)
+        ? 'Pièce vendue : annulez d’abord la vente.' : 'L’opération a échoué.')
     });
   }
 

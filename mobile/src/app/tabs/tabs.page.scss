@@ -16,7 +16,7 @@ ion-tab-bar {
   position: absolute;
   top: 10px;
   left: 8px;
-  width: calc((100% - 16px) / 3);
+  width: calc((100% - 16px) / 4);
   height: 34px;
   pointer-events: none;
   transition: transform .42s cubic-bezier(.34, 1.25, .5, 1);
@@ -38,6 +38,9 @@ ion-tab-button {
   --color-selected: var(--ap-accent);
   --color-focused: var(--ap-accent);
   --ripple-color: transparent;
+  --padding-start: 0;
+  --padding-end: 0;
+  flex: 1 1 0;
   z-index: 1;
   min-height: 60px;
 
@@ -50,8 +53,9 @@ ion-tab-button {
 
   ion-label {
     margin-top: 9px;
-    font-size: .76rem;
+    font-size: .74rem;
     font-weight: 600;
+    white-space: nowrap;
     transition: color .25s;
   }
 
