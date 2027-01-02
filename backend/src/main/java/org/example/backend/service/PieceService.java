@@ -3,6 +3,7 @@ package org.example.backend.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.backend.dto.*;
+import org.example.backend.repository.PieceVenduRepository;
 import tools.jackson.databind.json.JsonMapper;
 import org.example.backend.entity.Piece;
 import org.example.backend.entity.PieceAnalysis;
@@ -32,6 +33,8 @@ public class PieceService {
     private final UserRepository userRepository;
     private final ImageStorageService imageStorageService;
     private final PieceAnalysisRepository analysisRepository;
+
+    private final PieceVenduRepository venteRepository;
     private final JsonMapper objectMapper;    // CREATE PIECE
     public PieceResponse create(PieceRequest request, String email) {
 
@@ -44,11 +47,14 @@ public class PieceService {
                     "Reference already exists"
             );
         }
+        if (!user.isVerified()) {
+            throw new ResponseStatusException(HttpStatus.LOCKED, "Account not verified");
+        }
 
         Piece piece = Piece.builder()
                 .ref(ref)
-                .nom(request.nom().trim())
-                .marque(request.marque().trim())
+                .nom(blankToNull(request.nom()))
+                .marque(blankToNull(request.marque()))
                 .modele(blankToNull(request.modele()))
                 .description(request.description())
                 .anneeDebut(request.anneeDebut())    // ajouté
@@ -116,8 +122,8 @@ public class PieceService {
         }
 
         piece.setRef(ref);
-        piece.setNom(request.nom().trim());
-        piece.setMarque(request.marque().trim());
+        piece.setNom(blankToNull(request.nom()));
+        piece.setMarque(blankToNull(request.marque()));
         piece.setModele(blankToNull(request.modele()));
         piece.setDescription(request.description());
         piece.setAnneeDebut(request.anneeDebut());
@@ -131,6 +137,9 @@ public class PieceService {
     public void delete(UUID id, String email) {
 
         Piece piece = findOwnedPiece(id, email);
+        if (venteRepository.existsByPiece_Id(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Piece already sold");
+        }
 
         for (var image : piece.getImages()) {
             try {
